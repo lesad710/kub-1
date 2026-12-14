@@ -73,6 +73,9 @@
   ],
   "extras": [
     "kub-1-rtl-nand2.svg",
-    "kub-1-clock-oscillator.svg"
+    "kub-1-clock-oscillator.svg",
+    "kub-1-guide-half-adder.svg",
+    "kub-1-guide-full-adder.svg",
+    "kub-1-guide-ripple4.svg"
   ]
 }

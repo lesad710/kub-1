@@ -189,9 +189,158 @@ function extraOscillator() {
   return s;
 }
 
+/* ------------------------------------------------------------------ */
+/*  2b. Иллюстрации для гида: полусумматор, полный сумматор, 4 бита    */
+/* ------------------------------------------------------------------ */
+function guideKit(W, H) {
+  const P = [];
+  const txt = (x, y, s, o = {}) => `<text x="${x}" y="${y}" fill="${o.fill || '#d7e3ea'}" font-family="'JetBrains Mono','DejaVu Sans Mono',monospace" font-size="${o.size || 12.5}" font-weight="${o.weight || 500}" text-anchor="${o.anchor || 'start'}"${o.ls ? ` letter-spacing="${o.ls}"` : ''}>${s}</text>`;
+  const wire = (pts, color, width) => `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${color || '#d5e2ea'}" stroke-width="${width || 2.2}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const flag = (x, y, text, align, stroke) => {
+    const wd = text.length * 7.8 + 18, h = 25;
+    const left = align === 'right' ? x - wd : (align === 'center' ? x - wd / 2 : x), top = y - h / 2;
+    return `<path d="M${left + 6} ${top} H${left + wd} V${top + h} H${left} V${top + 6} Z" fill="#0f2838" stroke="${stroke || '#547a92'}" stroke-width="1.2"/>` + txt(left + wd / 2, top + h / 2 + 4.5, text, { size: 12.5, weight: 600, anchor: 'middle', fill: '#dceaf3' });
+  };
+  const dot = (x, y, color) => `<circle cx="${x}" cy="${y}" r="3.8" fill="${color || '#d5e2ea'}"/>`;
+  const gate = (type, x, y) => {
+    let out = '';
+    if (type === 'XOR' || type === 'OR') {
+      const isXor = type === 'XOR';
+      const ox = isXor ? 7 : 0;
+      out += `<path d="M${x + ox} ${y} Q${x + ox + 22} ${y + 27} ${x + ox} ${y + 54} Q${x + ox + 38} ${y + 54} ${x + ox + 58} ${y + 27} Q${x + ox + 38} ${y} ${x + ox} ${y} Z" fill="#0d2232" stroke="#d5e2ea" stroke-width="2.2"/>`;
+      if (isXor) out += `<path d="M${x + 1} ${y} Q${x + 23} ${y + 27} ${x + 1} ${y + 54}" fill="none" stroke="#d5e2ea" stroke-width="2.2"/>`;
+      return { svg: out, in0: { x: x + (isXor ? 5 : 0), y: y + 14 }, in1: { x: x + (isXor ? 5 : 0), y: y + 40 }, out: { x: x + ox + 58, y: y + 27 } };
+    }
+    if (type === 'AND') {
+      out += `<path d="M${x} ${y} H${x + 29} C${x + 46} ${y} ${x + 58} ${y + 11} ${x + 58} ${y + 27} C${x + 58} ${y + 43} ${x + 46} ${y + 54} ${x + 29} ${y + 54} H${x} Z" fill="#0d2232" stroke="#d5e2ea" stroke-width="2.2"/>`;
+      return { svg: out, in0: { x: x, y: y + 14 }, in1: { x: x, y: y + 40 }, out: { x: x + 58, y: y + 27 } };
+    }
+  };
+  const frame = (title, sub) => {
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">`;
+    s += `<rect width="${W}" height="${H}" fill="#0a1822"/>`;
+    for (let x = 0; x <= W; x += 24) s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${x % 96 === 0 ? '#163a52' : '#102b3d'}" stroke-width="1"/>`;
+    for (let y = 0; y <= H; y += 24) s += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${y % 96 === 0 ? '#163a52' : '#102b3d'}" stroke-width="1"/>`;
+    s += `<rect x="10" y="10" width="${W - 20}" height="${H - 20}" rx="4" fill="none" stroke="#294c63" stroke-width="1.4"/>`;
+    s += txt(24, 36, title, { size: 15, weight: 700, fill: '#ffcf3f', ls: 0.4 });
+    s += txt(24, 54, sub, { size: 10.8, fill: '#8eacbf' });
+    return s;
+  };
+  return { P, txt, wire, flag, dot, gate, frame };
+}
+
+function extraHalfAdder() {
+  const W = 760, H = 330, k = guideKit(W, H);
+  let s = k.frame('ПОЛУСУММАТОР · 1 БИТ', 'складывает два бита без входного переноса');
+  s += k.flag(42, 142, 'A', 'left') + k.flag(42, 168, 'B', 'left');
+  const xor = k.gate('XOR', 210, 128), and = k.gate('AND', 210, 226);
+  s += xor.svg + and.svg;
+  s += k.wire([[68, 142], [xor.in0.x, 142]]);
+  s += k.wire([[68, 168], [xor.in1.x, 168]]);
+  s += k.dot(140, 142); s += k.wire([[140, 142], [140, and.in0.y], [and.in0.x, and.in0.y]]);
+  s += k.dot(162, 168); s += k.wire([[162, 168], [162, and.in1.y], [and.in1.x, and.in1.y]]);
+  s += k.wire([[xor.out.x, xor.out.y], [372, xor.out.y]]); s += k.flag(376, xor.out.y, 'S = A⊕B', 'left', '#ffb000');
+  s += k.wire([[and.out.x, and.out.y], [372, and.out.y]]); s += k.flag(376, and.out.y, 'C = A·B', 'left', '#5ec8e5');
+  // таблица истинности
+  const tx = 538, ty = 108;
+  s += k.txt(tx, ty, 'A  B | S  C', { size: 12.5, fill: '#ffcf3f', weight: 700 });
+  [['0  0 | 0  0', '#f2f7fb'], ['0  1 | 1  0', '#f2f7fb'], ['1  0 | 1  0', '#f2f7fb'], ['1  1 | 0  1', '#ffb000']].forEach((r, i) => { s += k.txt(tx, ty + 24 + i * 20, r[0], { size: 12.5, fill: r[1], weight: 600 }); });
+  s += k.wire([[tx, 204], [W - 26, 204]], '#294c63', 1);
+  s += k.txt(tx, 228, 'S = A ⊕ B', { size: 14, fill: '#ffb000', weight: 700 });
+  s += k.txt(tx, 250, 'C = A · B', { size: 14, fill: '#5ec8e5', weight: 700 });
+  s += k.txt(tx, 278, 'XOR2 + AND2 =', { size: 11, fill: '#8eacbf' });
+  s += k.txt(tx, 296, '11 МОП · 6 резисторов', { size: 11, fill: '#f2f7fb', weight: 600 });
+  s += k.txt(42, 302, 'Младший разряд: переноса на входе нет — достаточно полусумматора.', { size: 10.6, fill: '#8eacbf' });
+  s += '</svg>';
+  return s;
+}
+
+function extraFullAdder() {
+  const W = 920, H = 440, k = guideKit(W, H);
+  let s = k.frame('ПОЛНЫЙ СУММАТОР · 1 БИТ · ЯДРО ADC', 'A + B + Cin → SUM и Cout; именно это считает АЛУ КУБ-1 за одну команду ADC');
+  s += k.flag(34, 124, 'A', 'left') + k.flag(34, 150, 'B', 'left');
+  const xor1 = k.gate('XOR', 128, 110), and1 = k.gate('AND', 128, 222);
+  s += xor1.svg + and1.svg;
+  s += k.wire([[60, 124], [xor1.in0.x, 124]]);
+  s += k.wire([[60, 150], [xor1.in1.x, 150]]);
+  s += k.dot(96, 124); s += k.wire([[96, 124], [96, and1.in0.y], [and1.in0.x, and1.in0.y]]);
+  s += k.dot(112, 150); s += k.wire([[112, 150], [112, and1.in1.y], [and1.in1.x, and1.in1.y]]);
+  s += k.wire([[xor1.out.x, xor1.out.y], [204, xor1.out.y]]); s += k.flag(208, xor1.out.y, 'p', 'left');
+  s += k.wire([[and1.out.x, and1.out.y], [204, and1.out.y]]); s += k.flag(208, and1.out.y, 'g', 'left');
+  // SUM = p XOR Cin
+  const xor2 = k.gate('XOR', 320, 94), and2 = k.gate('AND', 320, 218);
+  s += xor2.svg + and2.svg;
+  s += k.flag(300, xor2.in0.y, 'p', 'right') + k.wire([[300, xor2.in0.y], [xor2.in0.x, xor2.in0.y]]);
+  s += k.flag(300, xor2.in1.y, 'Cin', 'right') + k.wire([[300, xor2.in1.y], [xor2.in1.x, xor2.in1.y]]);
+  s += k.flag(300, and2.in0.y, 'p', 'right') + k.wire([[300, and2.in0.y], [and2.in0.x, and2.in0.y]]);
+  s += k.flag(300, and2.in1.y, 'Cin', 'right') + k.wire([[300, and2.in1.y], [and2.in1.x, and2.in1.y]]);
+  s += k.wire([[xor2.out.x, xor2.out.y], [400, xor2.out.y]]); s += k.flag(404, xor2.out.y, 'SUM', 'left', '#ffb000');
+  s += k.wire([[and2.out.x, and2.out.y], [400, and2.out.y]]); s += k.flag(404, and2.out.y, 'p·Cin', 'left');
+  // Cout = g OR pCin
+  const or1 = k.gate('OR', 512, 158);
+  s += or1.svg;
+  s += k.flag(502, or1.in0.y, 'g', 'right') + k.wire([[502, or1.in0.y], [or1.in0.x, or1.in0.y]]);
+  s += k.flag(502, or1.in1.y, 'p·Cin', 'right') + k.wire([[502, or1.in1.y], [or1.in1.x, or1.in1.y]]);
+  s += k.wire([[or1.out.x, or1.out.y], [586, or1.out.y]]); s += k.flag(590, or1.out.y, 'Cout', 'left', '#5ec8e5');
+  // таблица истинности
+  const tx = 682, ty = 104;
+  s += k.txt(tx, ty, 'A B Cin|SUM Cout', { size: 11.2, fill: '#ffcf3f', weight: 700 });
+  const rows = ['0 0 0 | 0  0', '0 0 1 | 1  0', '0 1 0 | 1  0', '0 1 1 | 0  1', '1 0 0 | 1  0', '1 0 1 | 0  1', '1 1 0 | 0  1', '1 1 1 | 1  1'];
+  rows.forEach((r, i) => { const hot = i === 3 || i === 5 || i === 6 || i === 7; s += k.txt(tx, ty + 22 + i * 19, r, { size: 11.2, fill: hot ? '#ffb000' : '#e4eef5', weight: hot ? 600 : 500 }); });
+  s += k.wire([[34, 320], [W - 30, 320]], '#294c63', 1);
+  s += k.txt(34, 344, 'p = A ⊕ B  |  g = A · B  |  SUM = p ⊕ Cin  |  Cout = g + p·Cin', { size: 12.5, fill: '#f2f7fb', weight: 600 });
+  s += k.txt(34, 366, 'Cout = A·B + (A⊕B)·Cin — мажоритарная функция «два из трёх».', { size: 11, fill: '#8eacbf' });
+  s += k.txt(34, 388, 'В КУБ-1: A — аккумулятор, B — RAM[адрес] (сигнал M), Cin — флаг C.', { size: 11, fill: '#8eacbf' });
+  s += k.txt(34, 410, 'Команда ADC [a]: A ← SUM, C ← Cout. Оба результата защёлкиваются по фронту.', { size: 11, fill: '#38c793', weight: 600 });
+  s += '</svg>';
+  return s;
+}
+
+function extraRipple4() {
+  const W = 1000, H = 370, k = guideKit(W, H);
+  let s = k.frame('4-БИТНЫЙ СУММАТОР · ПОСЛЕДОВАТЕЛЬНЫЙ ПЕРЕНОС', 'четыре полных сумматора в цепочке; в КУБ-1 их роль играют четыре команды ADC подряд');
+  const xs = [96, 300, 504, 708], bw = 160, by = 146, bh = 106;
+  s += k.flag(18, by + 60, 'C0=0', 'left', '#ffb000');
+  s += k.wire([[68, by + 60], [xs[0], by + 60]]);
+  for (let i = 0; i < 4; i++) {
+    const x = xs[i];
+    s += `<rect x="${x}" y="${by}" width="${bw}" height="${bh}" rx="4" fill="#102b3d" stroke="#d5e2ea" stroke-width="2.2"/>`;
+    s += k.txt(x + 12, by + 23, 'FA' + i, { size: 15, fill: '#ffcf3f', weight: 700 });
+    s += k.txt(x + bw - 10, by + 23, '1 бит', { size: 9.5, fill: '#8eacbf', anchor: 'end' });
+    s += k.txt(x + 12, by + 42, 'x' + i + ' + y' + i + ' + C' + i, { size: 10.5, fill: '#d7e3ea' });
+    s += k.txt(x + bw / 2, by + bh - 9, 's' + i, { size: 11, fill: '#ffb000', weight: 700, anchor: 'middle' });
+    // входы сверху
+    s += k.flag(x + 40, 108, 'x' + i, 'center') + k.wire([[x + 40, 121], [x + 40, by]]);
+    s += k.flag(x + 120, 108, 'y' + i, 'center') + k.wire([[x + 120, 121], [x + 120, by]]);
+    // выход суммы
+    s += k.wire([[x + bw / 2, by + bh], [x + bw / 2, 280]]);
+    s += k.flag(x + bw / 2, 293, 's' + i, 'center', '#ffb000');
+    // подписи переносов
+    s += k.txt(x + 10, by + 76, 'Cin', { size: 9.5, fill: '#8eacbf' });
+    s += k.txt(x + bw - 9, by + 48, 'Cout', { size: 9.5, fill: '#8eacbf', anchor: 'end' });
+    if (i < 3) {
+      const x1 = x + bw, x2 = xs[i + 1];
+      s += k.wire([[x1, by + 40], [x1 + 20, by + 40], [x1 + 20, by + 60], [x2, by + 60]], '#ffb000', 2.6);
+      s += `<path d="M${x2 - 9} ${by + 55} L${x2} ${by + 60} L${x2 - 9} ${by + 65} Z" fill="#ffb000"/>`;
+      s += k.txt((x1 + x2) / 2, by + 32, 'C' + (i + 1), { size: 11, fill: '#ffb000', weight: 700, anchor: 'middle' });
+    } else {
+      s += k.wire([[x + bw, by + 40], [x + bw + 20, by + 40]], '#ffb000', 2.6);
+      s += k.flag(x + bw + 20, by + 40, 'C4', 'left', '#ffb000');
+    }
+  }
+  s += k.wire([[34, 324], [W - 30, 324]], '#294c63', 1);
+  s += k.txt(34, 345, 'C0 = 0;  для i = 0…3:  (C(i+1), sᵢ) = xᵢ + yᵢ + Cᵢ.  Каждый следующий разряд получает перенос от предыдущего.', { size: 11, fill: '#e4eef5' });
+  s += k.txt(34, 362, 'В КУБ-1 цепочка свёрнута в программу: CLC → LDA [i] → ADC [i+4] → STA [i] — и так для i = 0, 1, 2, 3.', { size: 10.5, fill: '#8eacbf' });
+  s += '</svg>';
+  return s;
+}
+
 const extras = [
   ['kub-1-rtl-nand2.svg', extraNand2()],
-  ['kub-1-clock-oscillator.svg', extraOscillator()]
+  ['kub-1-clock-oscillator.svg', extraOscillator()],
+  ['kub-1-guide-half-adder.svg', extraHalfAdder()],
+  ['kub-1-guide-full-adder.svg', extraFullAdder()],
+  ['kub-1-guide-ripple4.svg', extraRipple4()]
 ];
 for (const [file, svg] of extras) {
   fs.writeFileSync(path.join(SCH, file), svg, 'utf8');

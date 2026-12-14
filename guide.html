@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Полный гид по КУБ-1 — от вентиля до 4-битного сумматора</title>
+  <meta name="description" content="Полное руководство по 1-битному компьютеру КУБ-1: вентили и RTL, архитектура, такт, все 16 команд, программирование, полусумматор, полный сумматор и 4-битный ripple-carry, память, чтение схемы, симулятор, сборка на 2N7000, FAQ и шпаргалка.">
+  <meta name="theme-color" content="#0a1822">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230a1822'/%3E%3Crect x='6' y='6' width='52' height='52' fill='%23ffb000'/%3E%3Cpath d='M35 14h10v36H24V40h11z' fill='%230a1822'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body id="top" class="guide-page">
+  <a class="skip-link" href="#basics">К содержанию гида</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="index.html" aria-label="КУБ-1 — на главную">
+        <span class="brand__mark">1</span>
+        <span class="brand__text">КУБ-1<small>1-битный компьютер</small></span>
+      </a>
+      <nav class="nav" aria-label="Разделы сайта">
+        <a href="index.html#schematic">Схема</a>
+        <a href="index.html#simulator">Пульт</a>
+        <a href="index.html#isa">Команды</a>
+        <a href="guide.html" class="is-current" aria-current="page">Гид</a>
+        <a href="index.html#build">Сборка</a>
+        <a href="index.html#files">Файлы</a>
+      </nav>
+      <a class="btn btn--small btn--ink topbar__cta" href="downloads/kub-1-schematic.pdf" download>Схема PDF <span class="btn__arrow">↓</span></a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================== ОБЛОЖКА ГИДА ============================== -->
+    <section class="guide-hero">
+      <div class="wrap wrap--wide">
+        <nav class="breadcrumbs" aria-label="Хлебные крошки">
+          <a href="index.html">Главная</a><span>/</span><a href="index.html#schematic">КУБ-1</a><span>/</span><b>Полный гид</b>
+        </nav>
+        <div class="guide-hero__inner">
+          <div>
+            <div class="eyebrow"><span class="eyebrow__mark"></span><span>Полное руководство · 11 глав</span><span class="eyebrow__sep">/</span><span>16 команд · 4 сумматора · 1 бит</span></div>
+            <h1>От одного <span class="gh-blue">бита</span><br>до сумматора</h1>
+            <p class="guide-hero__lead">Всё о КУБ-1 в одном месте: как работают вентили и RTL, из чего собран процессор, почему команда идёт два такта, что делает каждая из 16 команд, как из одноразрядного АЛУ вырастает 4-битный сумматор, как читать схему, запускать симулятор и собирать всё это на 2N7000.</p>
+            <div class="guide-hero__actions">
+              <a class="btn btn--primary" href="#basics">Начать с основ <span class="btn__arrow">↓</span></a>
+              <a class="btn btn--ghost" href="#adders">Сразу к сумматорам <span class="btn__arrow">→</span></a>
+              <a class="hero__guide-link" href="index.html?program=adder4#simulator">Открыть adder4 в симуляторе <span>→</span></a>
+            </div>
+            <div class="guide-hero__chips">
+              <span><b>11</b> глав</span>
+              <span><b>~30</b> минут чтения</span>
+              <span><b>16</b> разобранных команд</span>
+              <span><b>3</b> сумматора + песочница</span>
+              <span>все примеры проверены симулятором</span>
+            </div>
+          </div>
+          <aside class="guide-route" aria-label="Маршрут по руководству">
+            <div class="guide-route__head"><span>Маршрут по гиду</span><span>11 глав</span></div>
+            <ol>
+              <li><b>01</b><span>Бит, вентили и RTL на 2N7000</span><small>основа</small></li>
+              <li><b>02</b><span>Архитектура КУБ-1: узлы и регистры</span><small>карта</small></li>
+              <li><b>03</b><span>Такт, фазы и цикл команды</span><small>2 фронта</small></li>
+              <li><b>04</b><span>Все 16 команд — подробно</span><small>ISA</small></li>
+              <li><b>05</b><span>Программирование и задачи</span><small>практика</small></li>
+              <li><b>06</b><span>Сумматоры: 1 бит → 4 бита</span><small>главное</small></li>
+              <li><b>07</b><span>Память, порты и прошивки</span><small>ПЗУ · ОЗУ</small></li>
+              <li><b>08</b><span>Как читать схему и симулятор</span><small>навигация</small></li>
+              <li><b>09</b><span>Сборка на транзисторах</span><small>железо</small></li>
+              <li><b>10</b><span>FAQ и глоссарий</span><small>ответы</small></li>
+              <li><b>11</b><span>Шпаргалка на одном экране</span><small>повторение</small></li>
+            </ol>
+            <div class="guide-route__formula">
+              <b>SUM = A ⊕ B ⊕ Cin</b><br>
+              <b>Cout = A·B + (A⊕B)·Cin</b><br>
+              <span>полный сумматор = одна команда ADC; 4 бита = 4 команды ADC подряд</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap wrap--wide guide-layout">
+      <!-- ============================== СОДЕРЖАНИЕ ============================== -->
+      <aside class="guide-toc" id="guideToc" aria-label="Содержание руководства">
+        <div class="guide-toc__title"><span>Содержание</span><span id="tocPercent">0%</span></div>
+        <div class="guide-progress"><i id="guideProgress"></i></div>
+        <ol>
+          <li><a href="#basics"><b>01</b>Основы: бит, вентили, RTL</a></li>
+          <li><a href="#architecture"><b>02</b>Архитектура КУБ-1</a></li>
+          <li><a href="#clock"><b>03</b>Такт и цикл команды</a></li>
+          <li><a href="#commands"><b>04</b>Все 16 команд</a></li>
+          <li><a href="#programming"><b>05</b>Как программировать</a></li>
+          <li><a href="#adders"><b>06</b>Сумматоры: 1 → 4 бита</a></li>
+          <li><a href="#memory"><b>07</b>Память и порты</a></li>
+          <li><a href="#schematic"><b>08</b>Схема и симулятор</a></li>
+          <li><a href="#build"><b>09</b>Сборка на 2N7000</a></li>
+          <li><a href="#faq"><b>10</b>FAQ и глоссарий</a></li>
+          <li><a href="#cheatsheet"><b>11</b>Шпаргалка</a></li>
+        </ol>
+        <div class="guide-toc__foot">
+          <a href="index.html?program=adder4#simulator">▶ Открыть сумматор в симуляторе</a>
+          <a href="downloads/kub-1-schematic.pdf" download>↓ Схема PDF, 10 листов А3</a>
+          <span>Все примеры кода можно запустить в пульте на главной.</span>
+        </div>
+      </aside>
+
+      <!-- ============================== СТАТЬЯ ============================== -->
+      <article class="guide-article">
+
+        <!-- ======================== 01 ОСНОВЫ ======================== -->
+        <section class="g-chapter" id="basics">
+          <div class="g-chapter__head">
+            <div class="g-chapter__label">01 · Основы <span>бит · вентили · транзисторы</span></div>
+            <h2>Бит, вентили и RTL на 2N7000</h2>
+            <p class="g-chapter__lead">Компьютер начинается с одного провода, у которого есть ровно два состояния. Всё остальное — комбинации этих состояний и правила, по которым они меняются во времени.</p>
+          </div>
+
+          <p><b>Бит</b> — это один разряд информации: <code>0</code> или <code>1</code>. В КУБ-1 электрически <code>1</code> — это высокий уровень, около +5 В, а <code>0</code> — низкий, около 0 В. Вся обработка данных идёт по одному биту: аккумулятор хранит один бит, АЛУ складывает один бит, шина данных одноразрядная. Биты адресов и команд — это «служебные» провода: по ним процессор понимает, <i>что</i> и <i>с чем</i> делать.</p>
+
+          <h3>Шесть вентилей, которых достаточно</h3>
+          <p>Логический вентиль (элемент) берёт один или несколько битов и выдаёт один бит по правилу. В КУБ-1 используются NOT, AND, OR, XOR, NAND и NOR — но любую схему можно собрать из одних NAND или из одних NOR. Это свойство называется <b>функциональной полнотой</b>.</p>
+
+          <div class="g-table-wrap">
+            <table class="g-table g-table--truth">
+              <thead><tr><th>A</th><th>B</th><th>AND</th><th>OR</th><th>XOR</th><th>NAND</th><th>NOR</th></tr></thead>
+              <tbody>
+                <tr><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td></tr>
+                <tr><td>0</td><td>1</td><td>0</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+                <tr><td>1</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>0</td></tr>
+                <tr><td>1</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+              </tbody>
+            </table>
+            <div class="g-table-caption"><code>NOT A = ~A</code> — просто переворачивает бит: 0 → 1, 1 → 0. <code>XOR</code> («исключающее ИЛИ») даёт 1, когда входы разные, и 0, когда одинаковые — это и есть сложение по модулю 2.</div>
+          </div>
+
+          <div class="formula-row">
+            <div class="formula-box"><small>NAND — штрих Шеффера</small><code>Y = ~(A · B)</code></div>
+            <div class="formula-box"><small>NOR — стрелка Пирса</small><code>Y = ~(A + B)</code></div>
+            <div class="formula-box formula-box--light"><small>XOR через AND/OR/NOT</small><code>Y = A·~B + ~A·B</code></div>
+            <div class="formula-box formula-box--light"><small>Законы де Моргана</small><code>~(A·B) = ~A + ~B</code></div>
+          </div>
+
+          <h3>Как вентиль выглядит на транзисторах</h3>
+          <p>В КУБ-1 логика собрана по схеме <b>RTL</b> (резисторно-транзисторная логика) на N-канальных МОП-транзисторах <b>2N7000</b>. Выход каждого каскада подтянут к +5 В резистором 4,7 кОм. Транзисторы только «прижимают» выход к земле:</p>
+          <ul>
+            <li><b>NOT</b> — один транзистор: вход на затворе, выход на стоке. Вход 1 → транзистор открыт → выход 0.</li>
+            <li><b>NAND2</b> — два транзистора <i>последовательно</i>: выход 0 только когда открыты оба (A = B = 1).</li>
+            <li><b>NOR2</b> — два транзистора <i>параллельно</i>: выход 0, если открыт хотя бы один (A = 1 или B = 1).</li>
+            <li><b>AND2</b> = NAND2 + NOT; <b>OR2</b> = NOR2 + NOT; <b>XOR2</b> = 4 × NAND2; <b>MUX2</b> = NOT + 3 × NAND2.</li>
+          </ul>
+
+          <figure class="guide-figure">
+            <img src="schematics/kub-1-rtl-nand2.svg" alt="Транзисторная схема NAND2 на двух МОП 2N7000 с подтягивающим резистором 4,7 кОм" loading="lazy">
+            <figcaption>Один каскад RTL: два 2N7000 последовательно и резистор 4,7 кОм. В КУБ-1 <b>511 таких каскадов</b> (в NAND-эквиваленте) и <b>998 МОП</b> в логике; ещё один 2N7000 — драйвер светодиода. Подробнее — листы 09 и 10 схемы.</figcaption>
+          </figure>
+
+          <div class="g-note g-note--warn">
+            <span class="g-note__title">Главное правило RTL</span>
+            <p>Выход с резисторной подтяжкой <b>не отдаёт ток</b>: «1» — это +5 В через 4,7 кОм. Поэтому светодиод нельзя вешать прямо на выход триггера — он просто не загорится или просадит уровень. В КУБ-1 светодиод включает отдельный транзистор 2N7000 с резистором 330 Ом (лист 08).</p>
+          </div>
+
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>Элемент</th><th>Как собрать</th><th>Каскадов (= резисторов 4,7 кОм)</th><th>2N7000</th></tr></thead>
+              <tbody>
+                <tr><td><code>NOT</code></td><td>NAND1, один транзистор</td><td class="num">1</td><td class="num">1</td></tr>
+                <tr><td><code>NAND2 / NOR2</code></td><td>2 МОП последовательно / параллельно</td><td class="num">1</td><td class="num">2</td></tr>
+                <tr><td><code>AND2 / OR2</code></td><td>NAND2 + NOT / NOR2 + NOT</td><td class="num">2</td><td class="num">3</td></tr>
+                <tr><td><code>AND4</code></td><td>NAND4 + NOT (дешифраторы ПЗУ и УУ)</td><td class="num">2</td><td class="num">5</td></tr>
+                <tr><td><code>XOR2</code></td><td>4 × NAND2</td><td class="num">4</td><td class="num">8</td></tr>
+                <tr><td><code>MUX2</code></td><td>NOT + 3 × NAND2</td><td class="num">4</td><td class="num">7</td></tr>
+                <tr><td><code>DLATCHR</code></td><td>4 × NAND2 (защёлка ОЗУ)</td><td class="num">4</td><td class="num">8</td></tr>
+                <tr><td><code>DFFR</code></td><td>2 × (NAND3 + 4 × NAND2), мастер + ведомая</td><td class="num">10</td><td class="num">22</td></tr>
+              </tbody>
+            </table>
+            <div class="g-table-caption">Один каскад NAND/NOR всегда имеет один резистор 4,7 кОм на +5 В. Поэтому число резисторов 4,7 кОм в BOM равно числу вентилей NAND-эквивалента — 511.</div>
+          </div>
+        </section>
+
+        <!-- ======================== 02 АРХИТЕКТУРА ======================== -->
+        <section class="g-chapter" id="architecture">
+          <div class="g-chapter__head">
+            <div class="g-chapter__label">02 · Архитектура <span>состав · регистры · память</span></div>
+            <h2>Из чего состоит КУБ-1</h2>
+            <p class="g-chapter__lead">КУБ-1 — гарвардский компьютер: память команд и память данных разделены, а данные везде одноразрядные. Но команда, адрес и регистр команд — многоразрядные, иначе 16 команд просто не поместились бы в один бит.</p>
+          </div>
+
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>Параметр</th><th>Значение</th><th>Зачем нужно</th></tr></thead>
+              <tbody>
+                <tr><td>Разрядность данных</td><td class="num">1 бит</td><td>аккумулятор A, АЛУ, шина данных, ОЗУ, порты</td></tr>
+                <tr><td>Система команд</td><td class="num">16 × 8 бит</td><td>4 бита код операции + 4 бита операнд</td></tr>
+                <tr><td>ПЗУ команд</td><td class="num">16 × 8</td><td>16 слов по 8 бит, диодная матрица 1N4148</td></tr>
+                <tr><td>ОЗУ данных</td><td class="num">8 × 1</td><td>8 одноразрядных переменных на защёлках 4 × NAND2</td></tr>
+                <tr><td>Счётчик команд PC</td><td class="num">4 бита</td><td>адреса 0…15 в ПЗУ</td></tr>
+                <tr><td>Регистр команд IR</td><td class="num">8 бит</td><td>хранит текущую команду; OP[3:0] и OPR[3:0] — его же выходы</td></tr>
+                <tr><td>Регистры и флаги</td><td class="num">A, C, OUT, T</td><td>аккумулятор, перенос, светодиод, фаза такта</td></tr>
+                <tr><td>Логика</td><td class="num">511 / 998 / 511</td><td>511 каскадов NAND-экв., 998 МОП 2N7000, 511 резисторов 4,7 кОм</td></tr>
+                <tr><td>Питание и такт</td><td class="num">+5 В · 0…10 Гц</td><td>пиковый ток ≈ 0,55 А; одна команда — два такта</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Карта связей</h3>
+          <div class="arch-map" role="img" aria-label="Упрощённая схема связей узлов КУБ-1">
+            <div class="arch-map__inner">
+              <div class="arch-map__row">
+                <span class="arch-map__row-label">Выборка</span>
+                <div class="arch-box arch-box--blue"><b>PC</b><span>4 бита · +1</span></div>
+                <span class="arch-arrow"><span>PC[3:0]</span><b>→</b></span>
+                <div class="arch-box arch-box--amber"><b>ПЗУ 16×8</b><span>диоды 1N4148</span></div>
+                <span class="arch-arrow"><span>D[7:0]</span><b>→</b></span>
+                <div class="arch-box arch-box--amber"><b>IR</b><span>8 бит</span></div>
+                <span class="arch-arrow"><span>OP[3:0]</span><b>→</b></span>
+                <div class="arch-box arch-box--ghost"><b>УУ</b><span>дешифратор 4→16</span></div>
+              </div>
+              <div class="arch-map__row">
+                <span class="arch-map__row-label">Данные</span>
+                <div class="arch-box arch-box--green"><b>ОЗУ 8×1</b><span>адрес OPR[2:0]</span></div>
+                <span class="arch-arrow"><span>M = RAM_Q</span><b>→</b></span>
+                <div class="arch-box arch-box--blue"><b>АЛУ 1 бит</b><span>AND OR XOR NOT ADC</span></div>
+                <span class="arch-arrow"><span>F</span><b>→</b></span>
+                <div class="arch-box arch-box--blue"><b>A</b><span>1 бит</span></div>
+                <span class="arch-arrow"><span>A</span><b>→</b></span>
+                <div class="arch-box arch-box--green"><b>OUT</b><span>LED</span></div>
+              </div>
+              <div class="arch-map__row">
+                <span class="arch-map__row-label">Флаги и ввод</span>
+                <div class="arch-box"><b>C</b><span>перенос</span></div>
+                <span class="arch-arrow"><span>C → АЛУ / УУ</span><b>→</b></span>
+                <div class="arch-box arch-box--ghost"><b>IN</b><span>кнопка</span></div>
+                <span class="arch-arrow"><span>IN → A</span><b>→</b></span>
+                <div class="arch-box arch-box--blue"><b>A</b><span>аккумулятор</span></div>
+                <span class="arch-arrow"><span>OPR[3:0]</span><b>→</b></span>
+                <div class="arch-box"><b>PC / ОЗУ</b><span>цель перехода / адрес</span></div>
+              </div>
+              <div class="arch-map__row">
+                <span class="arch-map__row-label">Управление</span>
+                <div class="arch-box arch-box--amber"><b>УУ</b><span>T = 1 · исполнение</span></div>
+                <span class="arch-arrow"><span>стробы</span><b>→</b></span>
+                <div class="arch-box arch-box--ghost"><b>S_ALU · S_IMM · S_LDA · S_LDC · S_IN</b><span>выбор источника для A</span></div>
+                <div class="arch-box arch-box--ghost"><b>S_ADD · S_CLC · S_OUT · RAM_WE · PC_LOAD</b><span>запись C, OUT, ОЗУ, PC</span></div>
+              </div>
+              <div class="arch-map__note">Стрелки показывают направление передачи данных и сигналов. Полная схема соединений — на листе 01, детальные листы 02–10 открываются в интерактивной схеме на главной.</div>
+            </div>
+          </div>
+
+          <h3>Регистры и их сброс</h3>
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>Регистр</th><th>Бит</th><th>Назначение</th><th>После RST = 1</th></tr></thead>
+              <tbody>
+                <tr><td><code>PC</code></td><td class="num">4</td><td>адрес текущей/следующей команды в ПЗУ (0…15)</td><td>0</td></tr>
+                <tr><td><code>IR</code></td><td class="num">8</td><td>текущая команда: <code>OP[3:0]</code> + <code>OPR[3:0]</code></td><td><code>0x00</code> (CLC)</td></tr>
+                <tr><td><code>A</code></td><td class="num">1</td><td>аккумулятор — главный рабочий регистр</td><td>0</td></tr>
+                <tr><td><code>C</code></td><td class="num">1</td><td>флаг переноса; меняют только CLC и ADC</td><td>0</td></tr>
+                <tr><td><code>OUT</code></td><td class="num">1</td><td>защёлка светодиода</td><td>0 (LED погашен)</td></tr>
+                <tr><td><code>T</code></td><td class="num">1</td><td>фаза: 0 — выборка, 1 — исполнение</td><td>0</td></tr>
+                <tr><td><code>ОЗУ</code></td><td class="num">8 × 1</td><td>8 одноразрядных ячеек с адресами 0…7</td><td><b>не сбрасывается</b> (в железе)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="g-note">
+            <span class="g-note__title">Почему это «1-битный компьютер»</span>
+            <p>Потому что все вычисления идут над одним битом: АЛУ одноразрядное, аккумулятор один, ОЗУ хранит по одному биту на адрес. Многоразрядными сделаны только «указатели»: адрес команды (4 бита), сама команда (8 бит) и адрес данных (3 бита). Такой подход — прямая традиция 1-битных промышленных контроллеров вроде MC14500B, только у нас он ещё и учебный, с полными листами схем.</p>
+          </div>
+        </section>
+
+        <!-- ======================== 03 ТАКТ ======================== -->
+        <section class="g-chapter" id="clock">
+          <div class="g-chapter__head">
+            <div class="g-chapter__label">03 · Такт <span>T-триггер · выборка · исполнение</span></div>
+            <h2>Такт и цикл команды</h2>
+            <p class="g-chapter__lead">У КУБ-1 нет конвейера и микрокода. Каждая команда выполняется ровно за два фронта такта: сначала выбирается из ПЗУ, потом исполняется. Это медленно, зато предсказуемо и легко собирается руками.</p>
+          </div>
+
+          <p>Сердце синхронизации — <b>T-триггер</b>: это обычный DFFR, у которого выход <code>Q̄</code> соединён со входом <code>D</code>. Поэтому на каждом фронте <code>CLK_CPU</code> фаза <code>T</code> просто переключается: 0 → 1 → 0 → 1. Ноль означает выборку, единица — исполнение. Внешний такт <code>CLK</code> проходит через вентиль-строб, который закрывается сигналом остановки <code>HLT</code>.</p>
+
+          <div class="formula-row">
+            <div class="formula-box"><small>T-триггер</small><code>T′ = Q̄</code></div>
+            <div class="formula-box"><small>Останов</small><code>HLT = T · EF</code></div>
+            <div class="formula-box"><small>Строб процессора</small><code>CLK_CPU = CLK · ~HLT</code></div>
+            <div class="formula-box"><small>Вторая фаза для DFFR</small><code>CLK_CPU_N = ~CLK_CPU</code></div>
+          </div>
+
+          <h3>Что происходит на каждом фронте</h3>
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>Фаза</th><th>Что делает процессор</th><th>Кто за это отвечает</th></tr></thead>
+              <tbody>
+                <tr><td><b>T = 0</b><br>выборка</td><td><code>IR ← ПЗУ[PC]</code>; <code>PC ← PC + 1</code>; <code>T ← 1</code>. Все стробы исполнения выключены.</td><td>ПЗУ, IR, PC, T-триггер; <code>IR_LOAD = PC_INC = T̄</code></td></tr>
+                <tr><td><b>T = 1</b><br>исполнение</td><td>По коду <code>OP</code> включаются стробы: пишется A, C, ОЗУ или OUT; при переходе <code>PC ← OPR</code>. В конце <code>T ← 0</code>.</td><td>УУ, АЛУ, ОЗУ, счётчик PC; <code>S_* = T · E_k</code></td></tr>
+                <tr><td><b>HLT</b></td><td>После выборки команды <code>HLT</code> (<code>0xF_</code>) фаза становится <code>T = 1</code>, вырабатывается <code>HLT = T·EF = 1</code>, строб <code>CLK_CPU</code> закрывается. Следующего фронта нет.</td><td>УУ (EF), тактовый вентиль; выйти можно только через <code>RST</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Трассировка «Мигалки» по фронтам</h3>
+          <p>Программа «Мигалка»: <code>LDA #1 · OUT · LDA #0 · OUT · JMP 0</code>. Посмотрите, как за первые 10 фронтов процессор дважды меняет светодиод и возвращается в начало. Именно эти значения вы видите в симуляторе и на живой схеме.</p>
+          <div class="g-table-wrap">
+            <table class="g-table g-table--trace">
+              <thead><tr><th>Фронт</th><th>Фаза после</th><th>PC</th><th>IR</th><th>A</th><th>C</th><th>OUT</th><th>Что произошло</th></tr></thead>
+              <tbody>
+                <tr><td>Старт</td><td>T=0</td><td>0</td><td>00</td><td>0</td><td>0</td><td>0</td><td>сброс</td></tr>
+                <tr><td>1</td><td>T=1</td><td>1</td><td class="hi">11</td><td>0</td><td>0</td><td>0</td><td>выборка: IR ← LDA #1, PC ← 1</td></tr>
+                <tr><td>2</td><td>T=0</td><td>1</td><td>11</td><td class="hi">1</td><td>0</td><td>0</td><td>исполнение: A ← 1</td></tr>
+                <tr><td>3</td><td>T=1</td><td>2</td><td class="hi">A0</td><td>1</td><td>0</td><td>0</td><td>выборка: IR ← OUT, PC ← 2</td></tr>
+                <tr><td>4</td><td>T=0</td><td>2</td><td>A0</td><td>1</td><td>0</td><td class="hi">1</td><td>исполнение: OUT ← 1 — LED загорается</td></tr>
+                <tr><td>5</td><td>T=1</td><td>3</td><td class="hi">10</td><td>1</td><td>0</td><td>1</td><td>выборка: IR ← LDA #0, PC ← 3</td></tr>
+                <tr><td>6</td><td>T=0</td><td>3</td><td>10</td><td class="hi">0</td><td>0</td><td>1</td><td>исполнение: A ← 0</td></tr>
+                <tr><td>7</td><td>T=1</td><td>4</td><td class="hi">A0</td><td>0</td><td>0</td><td>1</td><td>выборка: IR ← OUT, PC ← 4</td></tr>
+                <tr><td>8</td><td>T=0</td><td>4</td><td>A0</td><td>0</td><td>0</td><td class="hi">0</td><td>исполнение: OUT ← 0 — LED гаснет</td></tr>
+                <tr><td>9</td><td>T=1</td><td>5</td><td class="hi">C0</td><td>0</td><td>0</td><td>0</td><td>выборка: IR ← JMP 0, PC ← 5</td></tr>
+                <tr><td>10</td><td>T=0</td><td>0</td><td>C0</td><td>0</td><td>0</td><td>0</td><td>исполнение: PC ← 0; цикл повторяется</td></tr>
+              </tbody>
+            </table>
+            <div class="g-table-caption">Один полный период «Мигалки» — 5 команд × 2 фронта = 10 тактов. При частоте 4 Гц LED мигает с периодом 2,5 с.</div>
+          </div>
+
+          <h3>Сброс RST и останов HLT</h3>
+          <ul>
+            <li><b>RST</b> активен высоким уровнем и сбрасывает все DFFR асинхронно: PC = 0, IR = 00, A = C = OUT = T = 0. Исключение — <b>ОЗУ</b>: оно не подключено к RST и данные сохраняет.</li>
+            <li><b>HLT</b> появляется уже после выборки команды <code>0xF_</code>, когда <code>T = 1</code>. PC к этому моменту уже указывает на следующую команду. Строб <code>CLK_CPU</code> снят, поэтому ни один триггер не получает фронтов; выйти из останова можно только сигналом RST.</li>
+            <li>В <b>симуляторе</b> кнопка «Сброс» дополнительно восстанавливает ОЗУ сценария (чтобы программу было удобно запускать заново). В <b>железе</b> RST ОЗУ не трогает — это важно для загрузки 4-битного сумматора.</li>
+          </ul>
+          <p>Подробная схема тактирования, временная диаграмма и формулы — на <a href="index.html?sheet=clock#schematic">листе 02 «Синхронизация»</a>.</p>
+        </section>
+
+        <!-- ======================== 04 КОМАНДЫ ======================== -->
+        <section class="g-chapter" id="commands">
+          <div class="g-chapter__head">
+            <div class="g-chapter__label">04 · Система команд <span>16 команд · 8 бит · полный разбор</span></div>
+            <h2>Все 16 команд</h2>
+            <p class="g-chapter__lead">Команда — ровно байт: старшие четыре бита задают операцию, младшие четыре — операнд. Ниже — быстрая таблица, а затем каждая команда подробно: что делает, какие сигналы схемы запускает и где можно ошибиться.</p>
+          </div>
+
+          <h3>Формат команды</h3>
+          <p>Байт <code>IR[7:0]</code> делится на два поля: <code>OP[3:0] = IR[7:4]</code> (код операции) и <code>OPR[3:0] = IR[3:0]</code> (операнд). Например, <code>0x74 = 0111 0100₂</code>: <code>OP = 0111₂</code> — это <code>ADC</code>, <code>OPR = 0100₂</code> — адрес 4, итого <code>ADC [4]</code>. Для команд без операнда младшие биты игнорируются; для <code>LDA #b</code> используется только <code>OPR[0]</code>.</p>
+
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>OP</th><th>hex</th><th>bin</th><th>Мнемоника</th><th>Операнд</th><th>Действие</th></tr></thead>
+              <tbody>
+                <tr><td>0</td><td class="num">0x0</td><td class="num">0000</td><td><code>CLC</code></td><td>—</td><td>C ← 0</td></tr>
+                <tr><td>1</td><td class="num">0x1</td><td class="num">0001</td><td><code>LDA #b</code></td><td>бит b = OPR[0]</td><td>A ← b</td></tr>
+                <tr><td>2</td><td class="num">0x2</td><td class="num">0010</td><td><code>LDA [a]</code></td><td>адрес 0…7</td><td>A ← RAM[a]</td></tr>
+                <tr><td>3</td><td class="num">0x3</td><td class="num">0011</td><td><code>STA [a]</code></td><td>адрес 0…7</td><td>RAM[a] ← A</td></tr>
+                <tr><td>4</td><td class="num">0x4</td><td class="num">0100</td><td><code>AND [a]</code></td><td>адрес 0…7</td><td>A ← A · RAM[a]; C не меняется</td></tr>
+                <tr><td>5</td><td class="num">0x5</td><td class="num">0101</td><td><code>OR [a]</code></td><td>адрес 0…7</td><td>A ← A + RAM[a]; C не меняется</td></tr>
+                <tr><td>6</td><td class="num">0x6</td><td class="num">0110</td><td><code>XOR [a]</code></td><td>адрес 0…7</td><td>A ← A ⊕ RAM[a]; C не меняется</td></tr>
+                <tr><td>7</td><td class="num">0x7</td><td class="num">0111</td><td><code>ADC [a]</code></td><td>адрес 0…7</td><td>(C, A) ← A + RAM[a] + C</td></tr>
+                <tr><td>8</td><td class="num">0x8</td><td class="num">1000</td><td><code>NOT</code></td><td>—</td><td>A ← ~A; C не меняется</td></tr>
+                <tr><td>9</td><td class="num">0x9</td><td class="num">1001</td><td><code>LDC</code></td><td>—</td><td>A ← C</td></tr>
+                <tr><td>A</td><td class="num">0xA</td><td class="num">1010</td><td><code>OUT</code></td><td>—</td><td>OUT ← A (светодиод)</td></tr>
+                <tr><td>B</td><td class="num">0xB</td><td class="num">1011</td><td><code>IN</code></td><td>—</td><td>A ← IN (кнопка)</td></tr>
+                <tr><td>C</td><td class="num">0xC</td><td class="num">1100</td><td><code>JMP t</code></td><td>цель 0…15</td><td>PC ← t</td></tr>
+                <tr><td>D</td><td class="num">0xD</td><td class="num">1101</td><td><code>JZ t</code></td><td>цель 0…15</td><td>если A = 0: PC ← t</td></tr>
+                <tr><td>E</td><td class="num">0xE</td><td class="num">1110</td><td><code>JC t</code></td><td>цель 0…15</td><td>если C = 1: PC ← t</td></tr>
+                <tr><td>F</td><td class="num">0xF</td><td class="num">1111</td><td><code>HLT</code></td><td>—</td><td>останов тактирования до RST</td></tr>
+              </tbody>
+            </table>
+            <div class="g-table-caption"><b>Важно:</b> кода <code>NOP</code> нет — <code>0x00</code> это <code>CLC</code>. Если нужно «пустое» действие, используйте <code>JMP</code> на следующий адрес или <code>LDC</code>/<code>NOT</code> с последующим восстановлением.</div>
+          </div>
+
+          <h3>Подробный разбор каждой команды</h3>
+          <div class="cmd-grid">
+            <article class="cmd-card" id="cmd-clc">
+              <div class="cmd-card__head"><span class="cmd-code">0x0 · 0000</span><h3>CLC</h3><span class="cmd-card__arg">—</span><span class="cmd-card__tag">флаг C</span></div>
+              <p>Сбрасывает перенос: <code>C ← 0</code>. Ничего больше не меняет. Ставьте её перед цепочкой <code>ADC</code>, если хотите начать сложение с нулевым входным переносом.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>S_CLC = T·E0</code>; через <code>D_C = C_MUX · ~S_CLC</code> обнуляет DFFR флага C.</span><span><b>Пример:</b> <code>00</code> — подготовка к <code>ADC</code>; заодно это «пустая» команда, если байт ПЗУ не прошит (нет диодов).</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-lda-imm">
+              <div class="cmd-card__head"><span class="cmd-code">0x1 · 0001</span><h3>LDA #b</h3><span class="cmd-card__arg">бит b</span><span class="cmd-card__tag">загрузка</span></div>
+              <p>Загружает в аккумулятор константу: <code>A ← OPR[0]</code>. Используется только младший бит операнда, поэтому <code>LDA #0</code> — это <code>0x10</code>, а <code>LDA #1</code> — <code>0x11</code>. Биты операнда 1…3 не важны.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>S_IMM = T·E1</code>; MUX2 в цепочке A выбирает вход <code>OPR0</code> (лист 07).</span><span><b>Пример:</b> <code>LDA #1; OUT</code> — зажечь светодиод (<code>11 A0</code>).</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-lda">
+              <div class="cmd-card__head"><span class="cmd-code">0x2 · 0010</span><h3>LDA [a]</h3><span class="cmd-card__arg">адрес 0…7</span><span class="cmd-card__tag">память</span></div>
+              <p>Читает бит из ОЗУ в аккумулятор: <code>A ← RAM[a]</code>. Адрес — младшие три бита операнда <code>OPR[2:0]</code>; <code>OPR[3]</code> игнорируется. Чтение асинхронное: как только адрес на проводах, <code>RAM_Q</code> уже содержит нужный бит.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>S_LDA = T·E2</code>; MUX2 выбирает <code>RAM_Q</code>; дерево OR2 собирает <code>RAM_Q = RAM[OPR[2:0]]</code> (лист 08).</span><span><b>Пример:</b> <code>20 23</code> — <code>LDA [0]</code>, затем <code>LDA [3]</code>.</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-sta">
+              <div class="cmd-card__head"><span class="cmd-code">0x3 · 0011</span><h3>STA [a]</h3><span class="cmd-card__arg">адрес 0…7</span><span class="cmd-card__tag">память</span></div>
+              <p>Записывает аккумулятор в ОЗУ: <code>RAM[a] ← A</code>. Запись идёт в фазе исполнения: защёлка выбранной ячейки прозрачна, пока <code>WEi = 1</code>, и закрывается на спаде фазы <code>T=1</code>. <code>RST</code> содержимое ОЗУ не очищает.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>RAM_WE = T·E3</code>; <code>WEi = RAM_WE·SELi</code>; 8 защёлок DLATCHR (лист 08).</span><span><b>Пример:</b> <code>11 30</code> — <code>LDA #1; STA [0]</code>: в RAM[0] теперь 1.</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-and">
+              <div class="cmd-card__head"><span class="cmd-code">0x4 · 0100</span><h3>AND [a]</h3><span class="cmd-card__arg">адрес 0…7</span><span class="cmd-card__tag">АЛУ</span></div>
+              <p>Логическое И: <code>A ← A · RAM[a]</code>. Флаг <code>C</code> не изменяется. Если в RAM[a] ноль — A обнулится; если единица — A сохранит значение.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>S_ALU = T·E4</code>; в АЛУ <code>OP1OP0 = 00</code>, выбирается <code>AND_VAL = A·M</code>. <code>CARRY</code> не записывается, потому что <code>S_ADD = 0</code>.</span><span><b>Пример:</b> <code>40</code> — <code>AND [0]</code>.</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-or">
+              <div class="cmd-card__head"><span class="cmd-code">0x5 · 0101</span><h3>OR [a]</h3><span class="cmd-card__arg">адрес 0…7</span><span class="cmd-card__tag">АЛУ</span></div>
+              <p>Логическое ИЛИ: <code>A ← A + RAM[a]</code> (здесь «+» — логическое ИЛИ, а не арифметическое сложение!). Флаг <code>C</code> не меняется.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>S_ALU = T·E5</code>; <code>OP1OP0 = 01</code>, выбирается <code>OR_VAL = A + M</code>.</span><span><b>Пример:</b> <code>50</code> — <code>OR [0]</code>; удобно для «установки в 1»: заранее положите 1 в ячейку.</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-xor">
+              <div class="cmd-card__head"><span class="cmd-code">0x6 · 0110</span><h3>XOR [a]</h3><span class="cmd-card__arg">адрес 0…7</span><span class="cmd-card__tag">АЛУ</span></div>
+              <p>Исключающее ИЛИ: <code>A ← A ⊕ RAM[a]</code>. Если в RAM[a] единица, аккумулятор инвертируется; если ноль — не меняется. Флаг <code>C</code> сохраняется.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>S_ALU = T·E6</code>; <code>OP1OP0 = 10</code>, выбирается <code>P = A⊕M</code> (SUM не выбирается, т.к. OP0 = 0).</span><span><b>Пример:</b> <code>60</code> — <code>XOR [0]</code>; <code>61</code> — <code>XOR [1]</code>.</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-adc">
+              <div class="cmd-card__head"><span class="cmd-code">0x7 · 0111</span><h3>ADC [a]</h3><span class="cmd-card__arg">адрес 0…7</span><span class="cmd-card__tag">АЛУ · сумматор</span></div>
+              <p>Сложение с переносом — <b>полный 1-битный сумматор</b>: <code>A + RAM[a] + C</code>. В аккумулятор пишется бит суммы, в флаг C — перенос: <code>A ← A⊕M⊕C</code>, <code>C ← A·M + (A⊕M)·C</code>. Входной перенос берётся из текущего C, поэтому перед независимым сложением нужен <code>CLC</code>.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>S_ALU = T·E7</code>, <code>S_ADD = T·E7</code>; <code>OP1OP0 = 11</code> выбирает <code>SUM</code>, а <code>CARRY</code> записывается в DFFR C. Это единственная команда, меняющая C, кроме CLC.</span><span><b>Пример:</b> <code>70</code> — <code>ADC [0]</code>; <code>74</code> — <code>ADC [4]</code>.</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-not">
+              <div class="cmd-card__head"><span class="cmd-code">0x8 · 1000</span><h3>NOT</h3><span class="cmd-card__arg">—</span><span class="cmd-card__tag">АЛУ</span></div>
+              <p>Инвертирует аккумулятор: <code>A ← ~A</code>. Флаг <code>C</code> не меняется. Несмотря на то что код 8 в двоичном виде выглядит как «1000», это отдельная операция, а не сложение.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>S_ALU = T·E8</code>; <code>E8 = 1</code> переключает последний MUX2 АЛУ на <code>NOT_A</code>.</span><span><b>Пример:</b> <code>80</code> — <code>NOT</code>: 0 → 1, 1 → 0.</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-ldc">
+              <div class="cmd-card__head"><span class="cmd-code">0x9 · 1001</span><h3>LDC</h3><span class="cmd-card__arg">—</span><span class="cmd-card__tag">флаг C</span></div>
+              <p>Копирует перенос в аккумулятор: <code>A ← C</code>. Сам флаг C не сбрасывается и не меняется. Основной способ «увидеть» перенос после <code>ADC</code> — например, вывести его на светодиод.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>S_LDC = T·E9</code>; MUX2 в цепочке A выбирает вход <code>C</code>.</span><span><b>Пример:</b> после <code>ADC [0]</code> с переносом: <code>LDC; OUT</code> (<code>90 A0</code>) зажжёт LED.</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-out">
+              <div class="cmd-card__head"><span class="cmd-code">0xA · 1010</span><h3>OUT</h3><span class="cmd-card__arg">—</span><span class="cmd-card__tag">вывод</span></div>
+              <p>Защёлкивает аккумулятор в регистр OUT: <code>OUT ← A</code>. Светодиод HL1 загорается при OUT = 1 и горит до следующей команды OUT или сброса. На A и C не влияет.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>S_OUT = T·EA</code>; DFFR OUT → затвор 2N7000 → HL1 + 330 Ом (лист 08).</span><span><b>Пример:</b> <code>A0</code> — <code>OUT</code>; часто идёт в паре с <code>LDA #1</code> (<code>11 A0</code>).</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-in">
+              <div class="cmd-card__head"><span class="cmd-code">0xB · 1011</span><h3>IN</h3><span class="cmd-card__arg">—</span><span class="cmd-card__tag">ввод</span></div>
+              <p>Читает кнопку входа в аккумулятор: <code>A ← IN</code>. Уровень считывается в момент исполнения команды. Кнопка подключена к +5 В, на землю — 10 кОм, параллельно 100 нФ для антидребезга.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>S_IN = T·EB</code>; MUX2 в цепочке A выбирает вход <code>IN</code>.</span><span><b>Пример:</b> <code>IN; OUT; JMP 0</code> (<code>B0 A0 C0</code>) — светодиод повторяет кнопку.</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-jmp">
+              <div class="cmd-card__head"><span class="cmd-code">0xC · 1100</span><h3>JMP t</h3><span class="cmd-card__arg">цель 0…15</span><span class="cmd-card__tag">переход</span></div>
+              <p>Безусловный переход: <code>PC ← t</code> на фронте исполнения. Используются все четыре бита операнда, поэтому цель — любой адрес ПЗУ 0…15. В фазе выборки PC уже указывал на следующую команду, но JMP перезаписывает его.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>PC_LOAD = T·(EC + ED·~A + EE·C)</code>; при <code>PC_LOAD = 1</code> MUX2 в PC загружает <code>OPR[3:0]</code> (лист 03).</span><span><b>Пример:</b> <code>C0</code> — <code>JMP 0</code>; <code>C5</code> — <code>JMP 5</code>; <code>CF</code> — <code>JMP 15</code>.</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-jz">
+              <div class="cmd-card__head"><span class="cmd-code">0xD · 1101</span><h3>JZ t</h3><span class="cmd-card__arg">цель 0…15</span><span class="cmd-card__tag">переход</span></div>
+              <p>Переход, если аккумулятор равен нулю: <code>если A = 0, то PC ← t</code>. Если A = 1, переход не выполняется, и PC остаётся указывать на следующую команду. A и C не меняются.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>BR_JZ = ED·~A</code>; <code>PC_LOAD</code> взводится только при <code>T = 1</code>. Проверяется текущее значение A до фронта исполнения.</span><span><b>Пример:</b> <code>D0</code> — <code>JZ 0</code>: если A = 0, прыжок на начало программы.</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-jc">
+              <div class="cmd-card__head"><span class="cmd-code">0xE · 1110</span><h3>JC t</h3><span class="cmd-card__arg">цель 0…15</span><span class="cmd-card__tag">переход</span></div>
+              <p>Переход, если установлен перенос: <code>если C = 1, то PC ← t</code>. Если C = 0, выполняется следующая команда. Удобно для проверки переполнения после <code>ADC</code>.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>BR_JC = EE·C</code>; флаг C должен быть установлен заранее (командой <code>ADC</code>).</span><span><b>Пример:</b> <code>E0</code> — <code>JC 0</code>: после <code>ADC</code> с переносом вернуться в начало.</span></div>
+            </article>
+
+            <article class="cmd-card" id="cmd-hlt">
+              <div class="cmd-card__head"><span class="cmd-code">0xF · 1111</span><h3>HLT</h3><span class="cmd-card__arg">—</span><span class="cmd-card__tag">останов</span></div>
+              <p>Останавливает процессор. Команда выбирается из ПЗУ как обычно (PC увеличивается), после чего <code>HLT = T·EF = 1</code> снимает строб <code>CLK_CPU</code>. Фаза <code>T</code> остаётся равной 1, регистры и ОЗУ хранят значения. Продолжить работу можно только сбросом RST.</p>
+              <div class="cmd-meta"><span><b>Железо:</b> <code>HLT = T·EF</code>; <code>CLK_CPU = CLK·~HLT</code> (лист 02). Для HLT не бывает фазы исполнения — фронт просто перестаёт приходить.</span><span><b>Пример:</b> <code>F0</code> — <code>HLT</code>; ставьте последней командой программы.</span></div>
+            </article>
+          </div>
+
+          <h3>Как АЛУ выбирает функцию</h3>
+          <p>Внутри АЛУ нет отдельного дешифратора команд: функция выбирается двумя младшими битами кода операции <code>OP1, OP0</code> (это <code>IR[5]</code> и <code>IR[4]</code>) и сигналом <code>E8</code>. Для команд <code>AND</code>, <code>OR</code>, <code>XOR</code>, <code>ADC</code> младшие биты кода идут 00, 01, 10, 11, а для <code>NOT</code> (код 1000₂) срабатывает отдельный вход <code>E8</code>, который переключает результат на <code>NOT_A</code>.</p>
+          <div class="g-table-wrap">
+            <table class="g-table g-table--truth">
+              <thead><tr><th>OP1</th><th>OP0</th><th>E8</th><th>Функция ALU_F</th><th>Команда</th></tr></thead>
+              <tbody>
+                <tr><td>0</td><td>0</td><td>0</td><td>F_LO = AND_VAL = A·M</td><td>AND [a]</td></tr>
+                <tr><td>0</td><td>1</td><td>0</td><td>F_LO = OR_VAL = A+M</td><td>OR [a]</td></tr>
+                <tr><td>1</td><td>0</td><td>0</td><td>F_HI = P = A⊕M</td><td>XOR [a]</td></tr>
+                <tr><td>1</td><td>1</td><td>0</td><td>F_HI = SUM = A⊕M⊕C</td><td>ADC [a]</td></tr>
+                <tr><td>x</td><td>x</td><td>1</td><td>NOT_A = ~A</td><td>NOT</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="g-note g-note--tip">
+            <span class="g-note__title">Правило флага C</span>
+            <p>Флаг переноса <b>C меняют только две команды: CLC (сбрасывает в 0) и ADC (записывает перенос)</b>. Все остальные — LDA, STA, AND, OR, XOR, NOT, LDC, OUT, IN, переходы — оставляют C нетронутым. Это специально сделано для многоразрядного сложения: между командами <code>ADC</code> можно спокойно загружать следующий бит через <code>LDA</code>, и перенос не потеряется.</p>
+          </div>
+        </section>
+
+        <!-- ======================== 05 ПРОГРАММИРОВАНИЕ ======================== -->
+        <section class="g-chapter" id="programming">
+          <div class="g-chapter__head">
+            <div class="g-chapter__label">05 · Программирование <span>16 слов · ОЗУ 8 бит · примеры и задачи</span></div>
+            <h2>Как программировать КУБ-1</h2>
+            <p class="g-chapter__lead">У КУБ-1 всего 16 ячеек ПЗУ и 8 бит ОЗУ, поэтому программы короткие и очень наглядные. Зато здесь отлично видно, как каждая команда управляет железом.</p>
+          </div>
+
+          <h3>Правила и ограничения</h3>
+          <ul>
+            <li><b>ПЗУ:</b> ровно 16 слов (адреса 0…15). Пустые слова равны <code>0x00</code> — это <code>CLC</code>, а не NOP.</li>
+            <li><b>ОЗУ:</b> 8 одноразрядных ячеек с адресами 0…7. Обращения к адресам 8…15 невозможны: команды памяти используют только младшие три бита операнда.</li>
+            <li><b>Переходы:</b> адрес цели 0…15, все четыре бита операнда. Переход выполняется в фазе исполнения; если условие ложно, PC уже указывает на следующую команду.</li>
+            <li><b>Флаг C:</b> меняется только <code>CLC</code> и <code>ADC</code>. Помните об этом, когда строите цепочки сложения.</li>
+            <li><b>ОЗУ в железе</b> не сбрасывается сигналом RST и после включения содержит случайные биты. Программа должна записать ячейку до чтения (или вы предварительно загружаете её загрузчиком).</li>
+          </ul>
+
+          <h3>Четыре готовые программы</h3>
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>Программа</th><th>HEX-код ПЗУ (адреса 0…)</th><th>Что показывает</th></tr></thead>
+              <tbody>
+                <tr><td><b>Мигалка</b></td><td class="num">11 A0 10 A0 C0</td><td>цикл, запись A и OUT, безусловный переход</td></tr>
+                <tr><td><b>Кнопка → LED</b></td><td class="num">B0 A0 C0</td><td>ввод IN, вывод OUT, вечный цикл</td></tr>
+                <tr><td><b>Перенос 1+1</b></td><td class="num">00 11 30 70 A0 90 A0 F0</td><td>ОЗУ, полный сумматор ADC, флаг C, LDC, HLT</td></tr>
+                <tr><td><b>Сумматор 4 бит</b></td><td class="num">00 20 74 30 21 75 31 22 76 32 23 77 33 90 A0 F0</td><td>цепочка из четырёх ADC с переносом; разобран в главе 06</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Разбор «Переноса 1+1»</h3>
+          <p>Программа <code>CLC · LDA #1 · STA [0] · ADC [0] · OUT · LDC · OUT · HLT</code> показывает почти все ключевые механизмы: подготовку флага, работу с ОЗУ, полный сумматор и чтение переноса.</p>
+          <pre><code><span class="c">; адрес  код  команда    комментарий</span>
+<span class="h">00</span>     <span class="h">00</span>   <span class="k">CLC</span>        <span class="c">; C ← 0 — входной перенос для ADC</span>
+<span class="h">01</span>     <span class="h">11</span>   <span class="k">LDA #1</span>     <span class="c">; A ← 1</span>
+<span class="h">02</span>     <span class="h">30</span>   <span class="k">STA [0]</span>    <span class="c">; RAM[0] ← 1</span>
+<span class="h">03</span>     <span class="h">70</span>   <span class="k">ADC [0]</span>    <span class="c">; (C,A) ← 1 + 1 + 0 = 10₂: A ← 0, C ← 1</span>
+<span class="h">04</span>     <span class="h">A0</span>   <span class="k">OUT</span>        <span class="c">; LED ← A = 0 (бит суммы)</span>
+<span class="h">05</span>     <span class="h">90</span>   <span class="k">LDC</span>        <span class="c">; A ← C = 1 (перенос)</span>
+<span class="h">06</span>     <span class="h">A0</span>   <span class="k">OUT</span>        <span class="c">; LED ← 1 (старший разряд)</span>
+<span class="h">07</span>     <span class="h">F0</span>   <span class="k">HLT</span>        <span class="c">; останов до RST</span></code></pre>
+          <p>Ключевой момент — команда <code>ADC [0]</code> при <code>A = 1</code>, <code>RAM[0] = 1</code>, <code>C = 0</code>. АЛУ считает <code>P = A⊕M = 0</code>, <code>SUM = P⊕C = 0</code>, <code>CARRY = A·M + P·C = 1</code>. Поэтому после исполнения <code>A = 0</code>, <code>C = 1</code>. Светодиод после первого <code>OUT</code> остаётся погашенным (сумма 0), а после <code>LDC; OUT</code> загорается — это перенос.</p>
+
+          <h3>Типовые приёмы</h3>
+          <h4>1. Вечный цикл и остановка</h4>
+          <p>Чтобы программа работала бесконечно, последний командой ставьте <code>JMP</code> на нужный адрес (обычно <code>JMP 0</code> — код <code>C0</code>). Чтобы остановиться, используйте <code>HLT</code> (<code>F0</code>): после неё такты не приходят, и помогает только <code>RST</code>.</p>
+          <h4>2. Ветвление по A и по C</h4>
+          <p>Условий всего два: <code>JZ t</code> проверяет <code>A = 0</code>, <code>JC t</code> проверяет <code>C = 1</code>. Чтобы получить условие «A = 1», используйте <code>JZ</code> с обходом: если A = 0, прыгаем на ветку «ложь», иначе выполняем код «истина». Для проверки C = 0 применяйте <code>JC</code> аналогично. Команды сравнения нет — её роль играют <code>AND</code>, <code>OR</code>, <code>XOR</code> и флаг переноса.</p>
+          <h4>3. ОЗУ как набор переменных</h4>
+          <p>Каждая ячейка ОЗУ хранит один бит. Например, <code>LDA #1; STA [2]</code> устанавливает переменную 2 в единицу, <code>LDA [2]; OUT</code> выводит её на LED, а <code>XOR [2]</code> инвертирует A, если переменная равна 1. Комбинация <code>STA</code> и <code>LDA</code> позволяет хранить промежуточные результаты, а <code>ADC</code> — накапливать перенос между разрядами.</p>
+          <h4>4. Задержка без таймера</h4>
+          <p>Аппаратного таймера нет. Задержку можно сделать только пустым циклом из нескольких команд (каждая команда — 2 такта), но помните: <code>0x00</code> — это <code>CLC</code>, а не NOP. Например, <code>JMP 1</code> на адресе 0 и <code>JMP 0</code> на адресе 1 даёт бесконечный цикл из двух переходов (4 такта на виток). Для реального мигания проще менять частоту генератора.</p>
+
+          <h3>Задачи для самопроверки</h3>
+          <p>Попробуйте решить сами, а потом откройте решение. Все программы проверены в симуляторе; не забудьте, что пустые ячейки ПЗУ — это <code>CLC</code>, поэтому после <code>HLT</code> программа всё равно остановится.</p>
+
+          <details class="task">
+            <summary><span>Задача 1</span>Инвертор кнопки: LED горит, когда кнопка ОТПУЩЕНА</summary>
+            <div class="task__body">
+              <p>Нужно читать кнопку, инвертировать её и выводить на LED. В КУБ-1 есть готовая команда <code>NOT</code>.</p>
+              <pre><code><span class="h">00</span>  <span class="h">B0</span>  <span class="k">IN</span>      <span class="c">; A ← кнопка</span>
+<span class="h">01</span>  <span class="h">80</span>  <span class="k">NOT</span>     <span class="c">; A ← ~A</span>
+<span class="h">02</span>  <span class="h">A0</span>  <span class="k">OUT</span>     <span class="c">; LED ← A</span>
+<span class="h">03</span>  <span class="h">C0</span>  <span class="k">JMP 0</span>   <span class="c">; повтор</span></code></pre>
+              <p>Проверка: кнопка отпущена (<code>IN = 0</code>) → <code>NOT</code> даёт 1 → LED горит. Нажата (<code>IN = 1</code>) → LED гаснет.</p>
+            </div>
+          </details>
+
+          <details class="task">
+            <summary><span>Задача 2</span>Что выведет программа?</summary>
+            <div class="task__body">
+              <pre><code><span class="h">00</span>  <span class="h">11</span>  <span class="k">LDA #1</span>   <span class="c">; A ← 1</span>
+<span class="h">01</span>  <span class="h">30</span>  <span class="k">STA [0]</span>  <span class="c">; RAM[0] ← 1</span>
+<span class="h">02</span>  <span class="h">70</span>  <span class="k">ADC [0]</span>  <span class="c">; A ← 0, C ← 1</span>
+<span class="h">03</span>  <span class="h">80</span>  <span class="k">NOT</span>      <span class="c">; A ← ~0 = 1, C остаётся 1</span>
+<span class="h">04</span>  <span class="h">90</span>  <span class="k">LDC</span>      <span class="c">; A ← C = 1</span>
+<span class="h">05</span>  <span class="h">00</span>  <span class="k">CLC</span>      <span class="c">; C ← 0</span>
+<span class="h">06</span>  <span class="h">A0</span>  <span class="k">OUT</span>      <span class="c">; LED ← 1</span>
+<span class="h">07</span>  <span class="h">F0</span>  <span class="k">HLT</span></code></pre>
+              <p><b>Ответ:</b> LED горит (<code>OUT = 1</code>), в аккумуляторе <code>A = 1</code>, флаг <code>C = 0</code>, <code>RAM[0] = 1</code>. Обратите внимание: <code>NOT</code> не меняет C, а <code>CLC</code> стоит уже после <code>LDC</code> и на LED не влияет.</p>
+            </div>
+          </details>
+
+          <details class="task">
+            <summary><span>Задача 3</span>2-битный сумматор с предустановленным ОЗУ</summary>
+            <div class="task__body">
+              <p>Пусть <code>RAM[0..1]</code> хранят биты числа X (младший первым), <code>RAM[2..3]</code> — биты Y. Нужно получить сумму в <code>RAM[0..1]</code> и старший перенос на LED. Это уменьшенная версия 4-битного сумматора из главы 06.</p>
+              <pre><code><span class="h">00</span>  <span class="h">00</span>  <span class="k">CLC</span>        <span class="c">; C ← 0</span>
+<span class="h">01</span>  <span class="h">20</span>  <span class="k">LDA [0]</span>    <span class="c">; A ← x0</span>
+<span class="h">02</span>  <span class="h">72</span>  <span class="k">ADC [2]</span>    <span class="c">; A ← x0+y0+C, C ← перенос</span>
+<span class="h">03</span>  <span class="h">30</span>  <span class="k">STA [0]</span>    <span class="c">; RAM[0] ← s0</span>
+<span class="h">04</span>  <span class="h">21</span>  <span class="k">LDA [1]</span>    <span class="c">; A ← x1 (C сохраняется!)</span>
+<span class="h">05</span>  <span class="h">73</span>  <span class="k">ADC [3]</span>    <span class="c">; A ← x1+y1+C, C ← c2</span>
+<span class="h">06</span>  <span class="h">31</span>  <span class="k">STA [1]</span>    <span class="c">; RAM[1] ← s1</span>
+<span class="h">07</span>  <span class="h">90</span>  <span class="k">LDC</span>        <span class="c">; A ← c2</span>
+<span class="h">08</span>  <span class="h">A0</span>  <span class="k">OUT</span>        <span class="c">; LED ← перенос</span>
+<span class="h">09</span>  <span class="h">F0</span>  <span class="k">HLT</span></code></pre>
+              <p>Проверьте на примерах: X = 10₂ (2), Y = 01₂ (1) → в RAM[0..3] должно получиться <code>1 1 1 0</code> (RAM[0..1] = 11₂ = 3, Y не изменился), LED = 0. Для X = 11₂ (3), Y = 01₂ (1) → RAM[0..1] = <code>0 0</code>, LED = 1 (перенос, итог 100₂ = 4).</p>
+            </div>
+          </details>
+
+          <details class="task">
+            <summary><span>Задача 4</span>Расширьте сумматор до 3 бит</summary>
+            <div class="task__body">
+              <p>Возьмите 4-битную программу из главы 06 и уберите старший разряд. Пусть X лежит в <code>RAM[0..2]</code>, Y — в <code>RAM[3..5]</code>, сумма пишется в <code>RAM[0..2]</code>, а старший перенос выводится на LED. Программа занимает 13 слов:</p>
+              <pre><code><span class="h">00</span> <span class="h">00</span> <span class="k">CLC</span>      <span class="h">07</span> <span class="h">21</span> <span class="k">LDA [1]</span>
+<span class="h">01</span> <span class="h">20</span> <span class="k">LDA [0]</span>  <span class="h">08</span> <span class="h">74</span> <span class="k">ADC [4]</span>
+<span class="h">02</span> <span class="h">73</span> <span class="k">ADC [3]</span>  <span class="h">09</span> <span class="h">31</span> <span class="k">STA [1]</span>
+<span class="h">03</span> <span class="h">30</span> <span class="k">STA [0]</span>  <span class="h">10</span> <span class="h">22</span> <span class="k">LDA [2]</span>
+<span class="h">04</span> <span class="h">21</span> <span class="k">LDA [1]</span>  <span class="h">11</span> <span class="h">75</span> <span class="k">ADC [5]</span>
+<span class="h">05</span> <span class="h">74</span> <span class="k">ADC [4]</span>  <span class="h">12</span> <span class="h">32</span> <span class="k">STA [2]</span>
+<span class="h">06</span> <span class="h">31</span> <span class="k">STA [1]</span>  <span class="h">13</span> <span class="h">90</span> <span class="k">LDC</span> · <span class="h">14</span> <span class="h">A0</span> <span class="k">OUT</span> · <span class="h">15</span> <span class="h">F0</span> <span class="k">HLT</span></code></pre>
+              <p>Пример: X = 011₂ (3, RAM[0..2] = 1,1,0), Y = 110₂ (6, RAM[3..5] = 0,1,1) → сумма 1001₂ (9): RAM[0..2] = 1,0,0, LED = 1. Программа проверена в симуляторе; попробуйте также X = 7, Y = 7 (итог 14 = 1110₂).</p>
+            </div>
+          </details>
+        </section>
+
+        <!-- ======================== 06 СУММАТОРЫ ======================== -->
+        <section class="g-chapter" id="adders">
+          <div class="g-chapter__head">
+            <div class="g-chapter__label">06 · Сумматоры <span>полусумматор · полный сумматор · 4 бита</span></div>
+            <h2>Сумматоры: от одного бита до четырёх</h2>
+            <p class="g-chapter__lead">Сложение — главная операция любого компьютера. В КУБ-1 есть один полный 1-битный сумматор внутри АЛУ; чтобы сложить многоразрядные числа, мы выполняем его несколько раз подряд, передавая перенос от младшего разряда к старшему.</p>
+          </div>
+
+          <h3>1. Полусумматор: два бита, без входного переноса</h3>
+          <p>Полусумматор складывает два бита A и B. Результат — бит суммы S и бит переноса C. Сумма по модулю 2 — это XOR, а перенос возникает только при A = B = 1, то есть это AND.</p>
+          <div class="formula-row">
+            <div class="formula-box"><small>Бит суммы</small><code>S = A ⊕ B</code></div>
+            <div class="formula-box"><small>Бит переноса</small><code>C = A · B</code></div>
+          </div>
+          <figure class="guide-figure">
+            <img src="schematics/kub-1-guide-half-adder.svg" alt="Схема и таблица истинности полусумматора: XOR2 и AND2" loading="lazy">
+            <figcaption>Полусумматор: один XOR2 и один AND2. В NAND-эквиваленте это 4 + 2 = 6 каскадов, 8 + 3 = 11 транзисторов 2N7000 и 6 резисторов 4,7 кОм. В КУБ-1 полусумматор как отдельный узел не нужен: младший разряд 4-битного сложения использует полный сумматор с <code>C = 0</code>.</figcaption>
+          </figure>
+
+          <h3>2. Полный сумматор: три входа</h3>
+          <p>Для старших разрядов нужно учитывать перенос от предыдущего разряда — <code>Cin</code>. Полный сумматор складывает три бита: A, B и Cin. Сначала считается промежуточная сумма <code>p = A⊕B</code> и «сгенерированный» перенос <code>g = A·B</code>. Затем:</p>
+          <div class="formula-row">
+            <div class="formula-box"><small>Сумма</small><code>SUM = p ⊕ Cin = A ⊕ B ⊕ Cin</code></div>
+            <div class="formula-box"><small>Выходной перенос</small><code>Cout = g + p·Cin</code></div>
+            <div class="formula-box formula-box--light"><small>Раскрытая формула переноса</small><code>Cout = A·B + (A⊕B)·Cin</code></div>
+            <div class="formula-box formula-box--light"><small>Словами</small><code>перенос = «два из трёх»</code></div>
+          </div>
+          <figure class="guide-figure">
+            <img src="schematics/kub-1-guide-full-adder.svg" alt="Схема полного сумматора из двух XOR, двух AND и OR с таблицей истинности" loading="lazy">
+            <figcaption>Полный сумматор: 2 × XOR2 + 2 × AND2 + OR2 = 8 + 6 + 3 = 17 каскадов, 16 + 9 + 4 = 29 транзисторов 2N7000 и 17 резисторов. В АЛУ КУБ-1 сигнал <b>A</b> — это аккумулятор, <b>B</b> — выход ОЗУ <code>M = RAM[a]</code>, <b>Cin</b> — флаг <code>C</code>. Команда <code>ADC [a]</code> записывает <b>SUM</b> в A и <b>Cout</b> в C.</figcaption>
+          </figure>
+
+          <h3>3. Из одного бита — в многоразрядное сложение</h3>
+          <p>Пусть есть два N-битных числа, записанные по битам в ОЗУ: <code>x₀…xₙ₋₁</code> и <code>y₀…yₙ₋₁</code>, где индекс 0 — младший разряд. Чтобы сложить их «столбиком», нужна цепочка полных сумматоров с последовательным переносом (<b>ripple-carry adder</b>):</p>
+          <div class="formula-row">
+            <div class="formula-box"><small>Входной перенос младшего разряда</small><code>C₀ = 0</code></div>
+            <div class="formula-box"><small>Для каждого разряда i = 0…N−1</small><code>(Cᵢ₊₁, sᵢ) = xᵢ + yᵢ + Cᵢ</code></div>
+          </div>
+          <figure class="guide-figure">
+            <img src="schematics/kub-1-guide-ripple4.svg" alt="Схема 4-битного сумматора с последовательным переносом из четырёх полных сумматоров" loading="lazy">
+            <figcaption>4-битный сумматор с последовательным переносом. В железе это могли бы быть четыре блока FA; в КУБ-1 тот же алгоритм выполняет программа из четырёх команд <code>ADC</code>, передавая флаг C от разряда к разряду через ОЗУ.</figcaption>
+          </figure>
+          <p>Почему это работает в 1-битном компьютере? Потому что <code>ADC</code> — это и есть полный сумматор, а флаг <code>C</code> — провод переноса между разрядами. Программа по очереди загружает <code>xᵢ</code> в аккумулятор, складывает с <code>yᵢ</code> и текущим переносом, сохраняет <code>sᵢ</code> обратно в ОЗУ и переходит к следующему разряду. Главное — не трогать C между командами <code>ADC</code>: <code>LDA</code> и <code>STA</code> его сохраняют.</p>
+
+          <h3>4. 4-битный сумматор на КУБ-1</h3>
+          <p>В программе <code>adder4</code> число X хранится в <code>RAM[0..3]</code> (младший бит в RAM[0]), число Y — в <code>RAM[4..7]</code>. Результат записывается на место X, в <code>RAM[0..3]</code>, а старший перенос выводится на светодиод. Программа занимает все 16 слов ПЗУ:</p>
+          <pre><code><span class="c">; X = RAM[0..3] (x0..x3), Y = RAM[4..7] (y0..y3), итог S → RAM[0..3], C4 → LED</span>
+<span class="h">00</span>  <span class="h">00</span>  <span class="k">CLC</span>        <span class="c">; C ← 0 — входной перенос C0</span>
+<span class="h">01</span>  <span class="h">20</span>  <span class="k">LDA [0]</span>    <span class="c">; A ← x0</span>
+<span class="h">02</span>  <span class="h">74</span>  <span class="k">ADC [4]</span>    <span class="c">; (C1,A) ← x0 + y0 + C0; A = s0</span>
+<span class="h">03</span>  <span class="h">30</span>  <span class="k">STA [0]</span>    <span class="c">; RAM[0] ← s0</span>
+<span class="h">04</span>  <span class="h">21</span>  <span class="k">LDA [1]</span>    <span class="c">; A ← x1 (C1 сохраняется!)</span>
+<span class="h">05</span>  <span class="h">75</span>  <span class="k">ADC [5]</span>    <span class="c">; (C2,A) ← x1 + y1 + C1; A = s1</span>
+<span class="h">06</span>  <span class="h">31</span>  <span class="k">STA [1]</span>    <span class="c">; RAM[1] ← s1</span>
+<span class="h">07</span>  <span class="h">22</span>  <span class="k">LDA [2]</span>    <span class="c">; A ← x2</span>
+<span class="h">08</span>  <span class="h">76</span>  <span class="k">ADC [6]</span>    <span class="c">; (C3,A) ← x2 + y2 + C2; A = s2</span>
+<span class="h">09</span>  <span class="h">32</span>  <span class="k">STA [2]</span>    <span class="c">; RAM[2] ← s2</span>
+<span class="h">10</span>  <span class="h">23</span>  <span class="k">LDA [3]</span>    <span class="c">; A ← x3</span>
+<span class="h">11</span>  <span class="h">77</span>  <span class="k">ADC [7]</span>    <span class="c">; (C4,A) ← x3 + y3 + C3; A = s3</span>
+<span class="h">12</span>  <span class="h">33</span>  <span class="k">STA [3]</span>    <span class="c">; RAM[3] ← s3</span>
+<span class="h">13</span>  <span class="h">90</span>  <span class="k">LDC</span>        <span class="c">; A ← C4 — старший перенос</span>
+<span class="h">14</span>  <span class="h">A0</span>  <span class="k">OUT</span>        <span class="c">; LED ← C4</span>
+<span class="h">15</span>  <span class="h">F0</span>  <span class="k">HLT</span>        <span class="c">; останов</span></code></pre>
+
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>Команда</th><th>Адрес</th><th>Что делает</th><th>Почему это часть сумматора</th></tr></thead>
+              <tbody>
+                <tr><td><code>CLC</code></td><td class="num">00</td><td>C ← 0</td><td>задаёт входной перенос младшего разряда C₀ = 0</td></tr>
+                <tr><td><code>LDA [i]</code></td><td class="num">01, 04, 07, 10</td><td>A ← xᵢ</td><td>загружает бит X; C не меняется, перенос сохраняется</td></tr>
+                <tr><td><code>ADC [i+4]</code></td><td class="num">02, 05, 08, 11</td><td>(Cᵢ₊₁, A) ← xᵢ + yᵢ + Cᵢ</td><td>полный сумматор разряда: A = sᵢ, C = перенос</td></tr>
+                <tr><td><code>STA [i]</code></td><td class="num">03, 06, 09, 12</td><td>RAM[i] ← sᵢ</td><td>сохраняет бит суммы, освобождает A для следующего разряда</td></tr>
+                <tr><td><code>LDC</code></td><td class="num">13</td><td>A ← C₄</td><td>переносит старший бит в аккумулятор</td></tr>
+                <tr><td><code>OUT</code></td><td class="num">14</td><td>LED ← A</td><td>показывает переполнение 4-битного результата</td></tr>
+                <tr><td><code>HLT</code></td><td class="num">15</td><td>останов</td><td>результат остаётся в ОЗУ, LED показывает C₄</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h4>Пример: 1011₂ + 0110₂ = 10001₂ (11 + 6 = 17)</h4>
+          <p>Запишем X = 11 = 1011₂ в <code>RAM[0..3]</code> (младший бит первым: 1, 1, 0, 1), а Y = 6 = 0110₂ в <code>RAM[4..7]</code> (0, 1, 1, 0). После выполнения программы:</p>
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>Разряд i</th><th>xᵢ</th><th>yᵢ</th><th>Cᵢ (вход)</th><th>xᵢ + yᵢ + Cᵢ</th><th>sᵢ (в RAM[i])</th><th>Cᵢ₊₁ (новый C)</th></tr></thead>
+              <tbody>
+                <tr><td>0 (младший)</td><td>1</td><td>0</td><td>0</td><td>1</td><td class="hi">1</td><td>0</td></tr>
+                <tr><td>1</td><td>1</td><td>1</td><td>0</td><td>2 (10₂)</td><td class="hi">0</td><td class="hi">1</td></tr>
+                <tr><td>2</td><td>0</td><td>1</td><td>1</td><td>2 (10₂)</td><td class="hi">0</td><td class="hi">1</td></tr>
+                <tr><td>3 (старший)</td><td>1</td><td>0</td><td>1</td><td>2 (10₂)</td><td class="hi">0</td><td class="hi">1</td></tr>
+              </tbody>
+            </table>
+            <div class="g-table-caption">Итог: <code>RAM[0..3] = 1, 0, 0, 0</code> (это 0001₂, младший бит в RAM[0]!), <code>C₄ = 1</code>, LED горит. Вместе: <code>1 0001₂ = 17</code>. Число Y в <code>RAM[4..7]</code> осталось без изменений: <code>0, 1, 1, 0</code>.</div>
+          </div>
+
+          <h4>Проверочные векторы</h4>
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>X</th><th>Y</th><th>X + Y</th><th>RAM[0..3] после (s₀ s₁ s₂ s₃)</th><th>C₄ / LED</th></tr></thead>
+              <tbody>
+                <tr><td class="num">0000₂ (0)</td><td class="num">0000₂ (0)</td><td class="num">0 0000₂</td><td class="num">0 0 0 0</td><td>0</td></tr>
+                <tr><td class="num">0101₂ (5)</td><td class="num">0101₂ (5)</td><td class="num">0 1010₂ (10)</td><td class="num">0 1 0 1</td><td>0</td></tr>
+                <tr><td class="num">1011₂ (11)</td><td class="num">0110₂ (6)</td><td class="num">1 0001₂ (17)</td><td class="num">1 0 0 0</td><td>1</td></tr>
+                <tr><td class="num">1111₂ (15)</td><td class="num">1000₂ (8)</td><td class="num">1 0111₂ (23)</td><td class="num">1 1 1 0</td><td>1</td></tr>
+                <tr><td class="num">1111₂ (15)</td><td class="num">1111₂ (15)</td><td class="num">1 1110₂ (30)</td><td class="num">0 1 1 1</td><td>1</td></tr>
+              </tbody>
+            </table>
+            <div class="g-table-caption">Во всех строках биты результата перечислены в порядке RAM[0], RAM[1], RAM[2], RAM[3] — от младшего к старшему. При чтении «как двоичное число» старший бит s₃ стоит слева: например, 1 0 0 0 в RAM[0..3] — это 0001₂ = 1, а вместе с C₄ = 1 получается 10001₂ = 17.</div>
+          </div>
+
+          <h3>5. Песочница: проверьте переносы сами</h3>
+          <p>Подвигайте ползунки X и Y — это та же цепочка из четырёх полных сумматоров, которую выполняет программа <code>adder4</code>. В таблице под ползунками видно, как рождается и передаётся перенос.</p>
+          <div class="adder-lab" id="adderLab">
+            <div class="adder-lab__head"><b>Песочница сумматора · 4 бита</b><span>интерактив · работает без перезагрузки</span></div>
+            <div class="adder-lab__controls">
+              <div class="adder-lab__input">
+                <label for="labX"><span>X = <b id="labXVal">11</b></span><span id="labXBin">1011₂</span></label>
+                <input id="labX" type="range" min="0" max="15" step="1" value="11" aria-label="Первое слагаемое X, от 0 до 15">
+              </div>
+              <span class="adder-lab__plus">+</span>
+              <div class="adder-lab__input">
+                <label for="labY"><span>Y = <b id="labYVal">6</b></span><span id="labYBin">0110₂</span></label>
+                <input id="labY" type="range" min="0" max="15" step="1" value="6" aria-label="Второе слагаемое Y, от 0 до 15">
+              </div>
+              <span class="adder-lab__plus">=</span>
+              <div class="adder-lab__result">
+                <small>X + Y</small>
+                <b id="labResDec">17</b>
+                <span id="labResBin">1 0001₂</span>
+              </div>
+            </div>
+            <div class="adder-lab__steps" id="labSteps"></div>
+            <div class="adder-lab__foot">
+              <span>RAM[0..3] ← s₀ s₁ s₂ s₃ · C₄ → LED</span>
+              <a href="index.html?program=adder4#simulator">Открыть adder4 в симуляторе →</a>
+            </div>
+          </div>
+
+          <h3>6. Как запустить сумматор в симуляторе и в железе</h3>
+          <p><b>В симуляторе</b> достаточно выбрать программу «Сумматор 4 бит» — ОЗУ автоматически заполнится значениями X = 1011₂ и Y = 0110₂. Нажмите «Пуск» (или идите по тактам) и смотрите, как на 31-м фронте LED загорается, а в RAM[0..3] остаётся <code>1 0 0 0</code>. Можно менять биты ОЗУ кликами и проверять другие пары чисел.</p>
+          <p><b>В железе</b> после включения ОЗУ содержит случайные биты, а RST его не очищает. Поэтому X и Y нужно предварительно записать. Для этого в прошивки добавлены два коротких загрузчика (по 9 слов):</p>
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>Прошивка</th><th>HEX-код</th><th>Что записывает</th><th>Диодов в ПЗУ</th></tr></thead>
+              <tbody>
+                <tr><td><code>loaderX</code></td><td class="num">11 30 11 31 10 32 11 33 F0</td><td>RAM[0..3] ← 1, 1, 0, 1 (X = 1011₂)</td><td class="num">23</td></tr>
+                <tr><td><code>loaderY</code></td><td class="num">10 34 11 35 11 36 10 37 F0</td><td>RAM[4..7] ← 0, 1, 1, 0 (Y = 0110₂)</td><td class="num">26</td></tr>
+                <tr><td><code>adder4</code></td><td class="num">00 20 74 30 21 75 31 22 76 32 23 77 33 90 A0 F0</td><td>X + Y → RAM[0..3], старший перенос → LED</td><td class="num">48</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ol>
+            <li>Прошейте ПЗУ кодом <code>loaderX</code>. Нажмите СБРОС и выполните программу до HLT — в RAM[0..3] запишется X.</li>
+            <li>Прошейте ПЗУ кодом <code>loaderY</code>. Снова нажмите СБРОС (ОЗУ сохранится!) и выполните до HLT — в RAM[4..7] запишется Y.</li>
+            <li>Прошейте ПЗУ кодом <code>adder4</code>. Нажмите СБРОС и запустите: LED = 1 (перенос), RAM[0..3] = 0001₂.</li>
+          </ol>
+          <div class="g-note g-note--tip">
+            <span class="g-note__title">Хотите другие X и Y?</span>
+            <p>Замените в загрузчике команды <code>LDA #1</code> (<code>11</code>) и <code>LDA #0</code> (<code>10</code>) по нужным адресам. Например, чтобы записать X = 0110₂ (RAM[0..3] = 0,1,1,0), первые четыре пары команд будут <code>10 30 11 31 11 32 10 33</code>. Для симулятора просто переключите нужные биты ОЗУ или отредактируйте ПЗУ.</p>
+          </div>
+          <p>Полные коды всех прошивок и карта диодов для каждой — в файле <a href="downloads/kub-1-programs.txt" download>kub-1-programs.txt</a>.</p>
+
+          <h3>7. Границы и что дальше</h3>
+          <ul>
+            <li><b>4 бита — предел для этой конфигурации:</b> под X и Y заняты все 8 бит ОЗУ, а программа уже занимает все 16 слов ПЗУ.</li>
+            <li><b>Больше разрядов</b> потребует расширения ОЗУ (например, 16 × 1 на 4-битном адресе) и большего ПЗУ (32 слова = 5-битный PC), а также новых команд или самопереписываемого кода вместо ручного разворачивания цикла.</li>
+            <li><b>Вычитание и инкремент</b> тоже возможны через ADC: например, <code>A + 1</code> — это <code>LDA #1; ADC [a]</code> с предварительным CLC. Двух дополнений и сдвигов в системе команд нет, поэтому арифметика остаётся учебной, но принципы те же, что в настоящих процессорах.</li>
+            <li><b>Старший перенос C₄</b> — это одновременно и флаг переполнения беззнакового 4-битного сложения: если он равен 1, результат не помещается в 4 бита (≥ 16).</li>
+          </ul>
+        </section>
+
+        <!-- ======================== 07 ПАМЯТЬ И ПОРТЫ ======================== -->
+        <section class="g-chapter" id="memory">
+          <div class="g-chapter__head">
+            <div class="g-chapter__label">07 · Память и порты <span>ПЗУ · ОЗУ · IN · OUT</span></div>
+            <h2>Память, порты и прошивки</h2>
+            <p class="g-chapter__lead">У КУБ-1 две разные памяти: ПЗУ команд на диодах и ОЗУ данных на защёлках. Понимание их схемы объясняет половину ограничений и почти все «грабли» при сборке.</p>
+          </div>
+
+          <h3>ПЗУ 16×8: диодная матрица</h3>
+          <p>Адрес <code>PC[3:0]</code> поступает на дешифратор 4→16: четыре инвертора и шестнадцать элементов AND4. В каждый момент времени активна ровно одна строка <code>Wk</code>, соответствующая адресу <code>k</code>. Столбцы <code>D7…D0</code> — это восемь разрядных линий, каждая подтянута к земле резистором <b>100 кОм</b>. В единичных битах слова между строкой <code>Wk</code> и нужным столбцом ставится диод 1N4148 (анод на строке, катод на столбце).</p>
+          <div class="formula-row">
+            <div class="formula-box"><small>Слово на выходе ПЗУ</small><code>D[7:0] = ROM[PC]</code></div>
+            <div class="formula-box"><small>Высокий уровень столбца</small><code>≈ 5 В − 0,7 В − малое падение ≈ 4,1 В</code></div>
+          </div>
+          <div class="g-note g-note--warn">
+            <span class="g-note__title">Почему 100 кОм, а не 10 кОм</span>
+            <p>Если поставить в столбцы 10 кОм, то вместе с подтяжкой 4,7 кОм на выходе инвертора строки получится делитель: высокий уровень на столбце упадёт примерно до <b>2,9 В</b>. Для 2N7000 это на грани порога, ПЗУ начнёт читаться нестабильно. Со 100 кОм уровень около <b>4,1 В</b> — надёжно.</p>
+          </div>
+          <p>Число диодов равно числу единичных бит в коде программы. Для демо-программ: «Мигалка» — 9, «Кнопка → LED» — 7, «Перенос 1+1» — 17, «Сумматор 4 бит» — 48, <code>loaderX</code> — 23, <code>loaderY</code> — 26. В симуляторе ПЗУ можно править по битам: лист 04 и листинг обновляются сразу, а диодная матрица на схеме перерисовывается.</p>
+          <p>Подробная схема — <a href="index.html?sheet=rom#schematic">лист 04 «ПЗУ 16×8»</a>.</p>
+
+          <h3>ОЗУ 8×1: восемь защёлок</h3>
+          <p>ОЗУ хранит восемь одноразрядных значений. Адрес — младшие три бита операнда <code>OPR[2:0]</code>; старший бит <code>OPR[3]</code> командами памяти игнорируется. Дешифратор 3→8 выдаёт один из восьми сигналов <code>SEL0…SEL7</code>.</p>
+          <div class="formula-row">
+            <div class="formula-box"><small>Запись (STA)</small><code>WEi = RAM_WE · SELi = T · E3 · SELi</code></div>
+            <div class="formula-box"><small>Чтение (LDA, АЛУ)</small><code>RAM_Q = ORᵢ (RAM[i] · SELi) = RAM[OPR[2:0]]</code></div>
+          </div>
+          <p>Каждая ячейка — прозрачная защёлка <code>DLATCHR</code> из четырёх NAND2. Пока <code>WEi = 1</code> (фаза исполнения команды <code>STA</code>), защёлка «прозрачна»: <code>Q</code> следует за входом <code>D = A</code>. На спаде фазы <code>T = 1 → 0</code> она закрывается и хранит записанный бит. Чтение асинхронное: как только на адресных входах появился номер ячейки, <code>RAM_Q</code> уже содержит её бит.</p>
+          <div class="g-note">
+            <span class="g-note__title">ОЗУ и сброс</span>
+            <p>Защёлки ОЗУ не подключены к <code>RST</code>. В железе после подачи питания их состояние случайно; сигнал RST его не меняет, а программа обязана записать ячейку до чтения. Именно это позволяет загрузчикам <code>loaderX</code> и <code>loaderY</code> подготовить данные для сумматора. В симуляторе кнопка «Сброс» восстанавливает ОЗУ сценария ради удобства — это единственное заметное отличие от железа.</p>
+          </div>
+          <p>Подробная схема — <a href="index.html?sheet=ram#schematic">лист 08 «ОЗУ и порты ввода-вывода»</a>.</p>
+
+          <h3>Порты IN и OUT</h3>
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>Порт</th><th>Схема</th><th>Как работает</th></tr></thead>
+              <tbody>
+                <tr><td><code>IN</code></td><td>кнопка на +5 В; 10 кОм на GND; 100 нФ параллельно кнопке</td><td>нажата → <code>IN = 1</code>; команда <code>IN</code> копирует уровень в A. Конденсатор сглаживает дребезг контактов.</td></tr>
+                <tr><td><code>OUT</code></td><td>DFFR OUT → затвор 2N7000; HL1 + 330 Ом между +5 В и стоком; исток на GND</td><td><code>OUT = 1</code> открывает транзистор, ток ≈ (5 − 2) / 330 ≈ 9 мА, светодиод горит. <code>OUT = 0</code> — транзистор закрыт, LED погашен.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Выход DFFR OUT не может напрямую питать светодиод: у него резисторная подтяжка 4,7 кОм. Драйвер на 2N7000 решает эту проблему и заодно разгружает логику.</p>
+        </section>
+
+        <!-- ======================== 08 СХЕМА И СИМУЛЯТОР ======================== -->
+        <section class="g-chapter" id="schematic">
+          <div class="g-chapter__head">
+            <div class="g-chapter__label">08 · Схема и симулятор <span>10 листов · обозначения · сигналы · интерфейс</span></div>
+            <h2>Как читать схему и пользоваться сайтом</h2>
+            <p class="g-chapter__lead">Схема КУБ-1 разбита на десять листов А3: от общей архитектуры до транзисторов. На сайте они интерактивные — цвета проводов меняются вместе с работой симулятора.</p>
+          </div>
+
+          <h3>Десять листов</h3>
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>№</th><th>Лист</th><th>Что на нём</th><th>Открыть</th></tr></thead>
+              <tbody>
+                <tr><td class="num">01</td><td>Общая схема</td><td>все узлы, потоки PC → ПЗУ → IR → УУ и RAM → АЛУ → A/C/OUT, формат команды</td><td><a href="index.html?sheet=overview#schematic">лист 01</a></td></tr>
+                <tr><td class="num">02</td><td>Синхронизация</td><td>T-триггер, HLT, строб CLK_CPU, RST_N, временная диаграмма фаз</td><td><a href="index.html?sheet=clock#schematic">лист 02</a></td></tr>
+                <tr><td class="num">03</td><td>Счётчик команд</td><td>4 DFFR, инкрементор +1, MUX2 для PC_INC и PC_LOAD, обратные связи</td><td><a href="index.html?sheet=pc#schematic">лист 03</a></td></tr>
+                <tr><td class="num">04</td><td>ПЗУ 16×8</td><td>дешифратор 4→16, диодная матрица, подтяжки 100 кОм, таблица прошивки</td><td><a href="index.html?sheet=rom#schematic">лист 04</a></td></tr>
+                <tr><td class="num">05</td><td>Регистр команд</td><td>8 × (MUX2 + DFFR), загрузка IR_LOAD = T̄, формат OP/OPR</td><td><a href="index.html?sheet=ir#schematic">лист 05</a></td></tr>
+                <tr><td class="num">06</td><td>Устройство управления</td><td>дешифратор 4→16, стробы S_*, логика переходов PC_LOAD</td><td><a href="index.html?sheet=control#schematic">лист 06</a></td></tr>
+                <tr><td class="num">07</td><td>АЛУ, A, C, OUT</td><td>полный сумматор, логические функции, MUX-цепочка аккумулятора, флаг C и защёлка OUT</td><td><a href="index.html?sheet=datapath#schematic">лист 07</a></td></tr>
+                <tr><td class="num">08</td><td>ОЗУ и порты</td><td>дешифратор 3→8, 8 защёлок DLATCHR, дерево чтения OR, IN, драйвер LED</td><td><a href="index.html?sheet=ram#schematic">лист 08</a></td></tr>
+                <tr><td class="num">09</td><td>Ячейки</td><td>внутренности DFFR, DLATCHR, MUX2, XOR2; таблица стоимости элементов</td><td><a href="index.html?sheet=cells#schematic">лист 09</a></td></tr>
+                <tr><td class="num">10</td><td>Транзисторный уровень</td><td>NAND2/NAND3/NOR2/NOT на 2N7000, правила RTL, сборка и проверка</td><td><a href="index.html?sheet=transistors#schematic">лист 10</a></td></tr>
+              </tbody>
+            </table>
+            <div class="g-table-caption">Ссылки открывают интерактивную схему на главной сразу на нужном листе. Скачать все листы одним файлом: <a href="downloads/kub-1-schematic.pdf" download>PDF А3, 10 страниц</a>.</div>
+          </div>
+
+          <h3>Условные обозначения</h3>
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>Элемент</th><th>Как выглядит / что значит</th></tr></thead>
+              <tbody>
+                <tr><td>Провода</td><td>янтарный — уровень 1, синий — уровень 0, бледный — вне такта или нет данных; пунктир — тактовые цепи. На печатных листах все провода светлые.</td></tr>
+                <tr><td>Флажки-ярлыки</td><td>одинаковые имена = одна и та же цепь (шина). Соединять длинными проводами не обязательно: схема читается по именам.</td></tr>
+                <tr><td>DFFR</td><td>D-триггер с асинхронным сбросом R: входы D, C (такт, треугольник), R (снизу); выходы Q и Q̄ (с кружком). Внутри — две защёлки, 10 каскадов.</td></tr>
+                <tr><td>DLATCHR</td><td>защёлка ОЗУ: D, E (EN), Q, Q̄. Прозрачна при E = 1. Сброса нет.</td></tr>
+                <tr><td>MUX2</td><td>трапеция с входами 0 (верхний) и 1 (нижний), выход справа, выбор SEL снизу. SEL = 0 → вход 0, SEL = 1 → вход 1.</td></tr>
+                <tr><td>Вентили</td><td>AND — D-образный, OR — щит, XOR — щит с двойной дугой, NOT — треугольник с кружком. NAND/AND4 в декодерах могут быть компактными.</td></tr>
+                <tr><td>Красные кружки с цифрами</td><td>номера пояснений к листу (текст — в панели справа от схемы на сайте).</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Словарь сигналов на схеме</h3>
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>Сигнал</th><th>Откуда</th><th>Что означает</th></tr></thead>
+              <tbody>
+                <tr><td><code>T</code>, <code>T_BAR</code></td><td>DFFR фазы</td><td>T = 0 выборка, T = 1 исполнение; <code>T_BAR = ~T</code>, он же <code>IR_LOAD</code> и <code>PC_INC</code></td></tr>
+                <tr><td><code>CLK_CPU</code>, <code>CLK_CPU_N</code></td><td>такт + строб HLT</td><td>такт процессора и его инверсия для мастер-защёлок DFFR</td></tr>
+                <tr><td><code>RST</code>, <code>RST_N</code></td><td>кнопка сброса</td><td>RST активен высоким; <code>RST_N = ~RST</code> идёт в NAND3-входы DFFR</td></tr>
+                <tr><td><code>HLT</code></td><td>УУ + T</td><td><code>HLT = T·EF</code>; снимает строб <code>CLK_CPU</code></td></tr>
+                <tr><td><code>E0…EF</code></td><td>дешифратор команд</td><td><code>Ek = 1</code>, только если код операции равен k (не зависит от T)</td></tr>
+                <tr><td><code>S_ALU</code>, <code>S_ADD</code>, <code>S_OUT</code>, <code>S_CLC</code></td><td>УУ</td><td>стробы записи A результатом АЛУ, записи C переноса, записи OUT, сброса C</td></tr>
+                <tr><td><code>S_IMM</code>, <code>S_LDA</code>, <code>S_LDC</code>, <code>S_IN</code></td><td>УУ</td><td>выбор источника аккумулятора: OPR0, RAM_Q, C, IN</td></tr>
+                <tr><td><code>RAM_WE</code>, <code>WEi</code></td><td>УУ → дешифратор ОЗУ</td><td><code>RAM_WE = T·E3</code>; <code>WEi = RAM_WE·SELi</code> — запись ячейки i</td></tr>
+                <tr><td><code>PC_INC</code>, <code>PC_LOAD</code></td><td>T_BAR и УУ</td><td>инкремент PC в выборке; загрузка цели перехода <code>OPR</code> в исполнении</td></tr>
+                <tr><td><code>IR_LOAD</code></td><td>T_BAR</td><td>загрузка IR из ПЗУ в фазе выборки</td></tr>
+                <tr><td><code>ALU_F</code>, <code>CARRY</code></td><td>АЛУ</td><td>результат выбранной функции и выходной перенос полного сумматора</td></tr>
+                <tr><td><code>D_A</code>, <code>D_C</code>, <code>D_OUT</code></td><td>MUX-цепочки</td><td>входы данных DFFR аккумулятора, флага C и защёлки OUT</td></tr>
+                <tr><td><code>RAM_Q</code> (= <code>M</code>)</td><td>ОЗУ</td><td>бит <code>RAM[OPR[2:0]]</code>, поступает в АЛУ как второй операнд</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Симулятор и интерактивная схема: что где нажимать</h3>
+          <ul>
+            <li><b>Схема:</b> вкладки листов, перетаскивание мышью, <kbd>Ctrl</kbd> + колесо — масштаб, кнопки «− / ⤢ / + / ⛶»; в общей схеме клик по блоку открывает его лист. Кнопки «Такт», «Пуск/Пауза», «Сброс» работают прямо над схемой.</li>
+            <li><b>Пульт:</b> выберите программу, нажимайте «Такт» или «Пуск». Скорость автозапуска — 0,5…20 Гц. Кнопка IN переключает вход; светодиод OUT и регистры обновляются на каждом фронте.</li>
+            <li><b>Редактор ПЗУ:</b> клик по биту меняет диод в матрице; лист 04, листинг и осциллограф обновляются. «Вернуть программу» восстанавливает ПЗУ и ОЗУ.</li>
+            <li><b>ОЗУ:</b> клик по биту в блоке «ОЗУ · 8 × 1 бит» переключает ячейку — так можно вручную подготовить данные для экспериментов.</li>
+            <li><b>Осциллограф:</b> показывает T, A, C, OUT и HLT по фронтам; окно — до 60 последних фронтов.</li>
+            <li><b>Горячие клавиши:</b> <kbd>Пробел</kbd> — такт, <kbd>Shift</kbd>+<kbd>Пробел</kbd> — пуск/пауза, <kbd>R</kbd> — сброс (когда фокус не в поле ввода).</li>
+            <li><b>BOM и закупка:</b> в разделе «Сборка» выберите прошивку — число диодов 1N4148 пересчитается; в разделе «Закупка» — полный список покупок с галочками. Файлы скачиваются из раздела «Файлы».</li>
+          </ul>
+          <div class="g-note g-note--tip">
+            <span class="g-note__title">Прямые ссылки</span>
+            <p>Любой лист открывается ссылкой вида <code>index.html?sheet=rom#schematic</code>, а программа — <code>index.html?program=adder4#simulator</code>. Например: <a href="index.html?program=adder4#simulator">запустить сумматор</a> · <a href="index.html?program=carry#simulator">запустить перенос 1+1</a> · <a href="index.html?sheet=datapath#schematic">открыть лист АЛУ</a>.</p>
+          </div>
+        </section>
+
+        <!-- ======================== 09 СБОРКА ======================== -->
+        <section class="g-chapter" id="build">
+          <div class="g-chapter__head">
+            <div class="g-chapter__label">09 · Сборка <span>RTL · 999 транзисторов · по модулям</span></div>
+            <h2>Сборка на транзисторах</h2>
+            <p class="g-chapter__lead">КУБ-1 можно собрать на дискретных 2N7000. Это большой проект — около тысячи транзисторов и тысячи резисторов, — но он разбивается на понятные модули, каждый из которых проверяется отдельно.</p>
+          </div>
+
+          <div class="g-table-wrap">
+            <table class="g-table">
+              <thead><tr><th>Что нужно</th><th>Количество</th><th>Зачем</th></tr></thead>
+              <tbody>
+                <tr><td>2N7000 (TO-92)</td><td class="num">999 шт. по схеме (купить 1100)</td><td>998 — логика, 1 — драйвер светодиода</td></tr>
+                <tr><td>Резисторы 4,7 кОм</td><td class="num">511 шт. (купить 600)</td><td>подтяжка каждого каскада NAND/NOR</td></tr>
+                <tr><td>Диоды 1N4148</td><td class="num">9…48 шт. (купить 100)</td><td>диодная матрица ПЗУ под выбранную прошивку</td></tr>
+                <tr><td>Резисторы 100 кОм</td><td class="num">8 шт.</td><td>разрядка столбцов ПЗУ (не 10 кОм!)</td></tr>
+                <tr><td>Конденсаторы 100 нФ</td><td class="num">105 шт. (купить 150)</td><td>развязка питания + RC-цепи</td></tr>
+                <tr><td>2N3904, 10 мкФ, 1 кОм, 68 кОм</td><td class="num">по 2 шт.</td><td>генератор такта ≈1 Гц</td></tr>
+                <tr><td>Источник +5 В</td><td class="num">≥ 2 А</td><td>пиковый ток логики ≈ 0,55 А</td></tr>
+              </tbody>
+            </table>
+            <div class="g-table-caption">Полный список из 43 позиций (с платами, проводом, инструментами и запасом) — в разделе <a href="index.html#shopping">«Закупка»</a> и в файлах <code>kub-1-shopping-list.csv</code> / <code>.md</code>.</div>
+          </div>
+
+          <h3>Маршрут сборки</h3>
+          <ol>
+            <li><b>Один NAND2.</b> Соберите два 2N7000 последовательно + 4,7 кОм и проверьте таблицу истинности. Убедитесь, что 2N7000 распознаётся правильно: 1 — исток, 2 — затвор, 3 — сток.</li>
+            <li><b>Ячейки.</b> DLATCHR (4 × NAND2) и DFFR (2 × (NAND3 + 4 × NAND2)). Проверьте RST: Q = 0 при RST = 1, запись D по фронту.</li>
+            <li><b>Такт и HLT.</b> T-триггер, <code>HLT = T·EF</code>, строб <code>CLK_CPU = CLK·~HLT</code>, инверторы фаз и RST_N.</li>
+            <li><b>PC.</b> Четыре DFFR, инкрементор, 8 × MUX2; проверьте +1 и загрузку OPR.</li>
+            <li><b>ПЗУ.</b> Дешифратор 4→16 и диодная матрица «Мигалки». Столбцы — 100 кОм; проверьте коды 11, A0, 10, A0, C0.</li>
+            <li><b>IR и УУ.</b> Загрузка IR в T=0; стробы S_* в T=1; проверьте переходы PC_LOAD.</li>
+            <li><b>АЛУ, A, C, OUT.</b> Проверьте все пять функций и перенос: 1 + 1 + 0 → A = 0, C = 1.</li>
+            <li><b>ОЗУ, IN, LED.</b> Запись/чтение ячеек, сохранение ОЗУ при RST, кнопка IN, драйвер HL1.</li>
+            <li><b>Интеграция.</b> Прошейте «Мигалку», затем «Кнопку → LED», «Перенос 1+1» и «Сумматор 4 бит» с загрузчиками.</li>
+          </ol>
+
+          <div class="g-note g-note--warn">
+            <span class="g-note__title">Семь граблей</span>
+            <ul>
+              <li>Перепутаны выводы 2N7000 или стоит BS170 (у него другой порядок выводов).</li>
+              <li>В столбцах ПЗУ 10 кОм вместо 100 кОм.</li>
+              <li>Забыт <code>RST_N = ~RST</code> на NAND3-входах DFFR.</li>
+              <li>Светодиод подключён к DFFR напрямую, без 2N7000 и 330 Ом.</li>
+              <li>Нет общего GND или длинные тонкие провода питания.</li>
+              <li>Кнопка ТАКТ без антидребезга — один «такт» превращается в пачку фронтов.</li>
+              <li>Перепутаны фазы: выборка — T = 0, исполнение — T = 1.</li>
+            </ul>
+          </div>
+          <p>Пошаговые проверки, схемы NAND2/NAND3/NOR2, правила RTL и генератор такта — в разделе <a href="index.html#build">«Сборка»</a> на главной и на <a href="index.html?sheet=transistors#schematic">листе 10</a>.</p>
+        </section>
+
+        <!-- ======================== 10 FAQ И ГЛОССАРИЙ ======================== -->
+        <section class="g-chapter" id="faq">
+          <div class="g-chapter__head">
+            <div class="g-chapter__label">10 · FAQ и глоссарий <span>частые вопросы · термины</span></div>
+            <h2>Вопросы, которые возникают первыми</h2>
+            <p class="g-chapter__lead">Короткие ответы на то, что обычно спрашивают, когда впервые видят КУБ-1. В конце — словарь терминов, чтобы читать схемы и даташиты без запинок.</p>
+          </div>
+
+          <div class="faq">
+            <details>
+              <summary>Почему компьютер «1-битный», если команда занимает 8 бит, а адрес — 4?</summary>
+              <div class="faq__body"><p>«Разрядность» компьютера здесь определяется шириной данных и АЛУ: за один раз процессор обрабатывает один бит, аккумулятор хранит один бит, ОЗУ — по одному биту на адрес. Длина команды и адрес — это служебная информация: 4 бита кода нужны, чтобы различить 16 команд, 4 бита адреса — чтобы адресовать 16 слов ПЗУ. Похожим образом устроен классический 1-битный контроллер MC14500B.</p></div>
+            </details>
+            <details>
+              <summary>Почему в BOM 999 транзисторов 2N7000, а в логике — 998?</summary>
+              <div class="faq__body"><p>998 транзисторов приходятся на логические каскады (511 каскадов NAND/NOR и ячейки). Ещё один 2N7000 — это драйвер светодиода HL1 на выходе OUT. В списке покупок рекомендуется взять 1100 штук с запасом.</p></div>
+            </details>
+            <details>
+              <summary>Почему нет команды NOP? Что будет, если в ПЗУ не прошить слово?</summary>
+              <div class="faq__body"><p>Код <code>0x00</code> занимает команда <code>CLC</code> (сброс переноса), поэтому «пустое» слово в ПЗУ — это не NOP, а <code>CLC</code>. Она безопасна, если вы не полагаетесь на сохраняющийся перенос, но всё же лучше явно заполнять программу до <code>HLT</code>. Если нужен именно холостой шаг, используйте <code>JMP</code> на следующий адрес или <code>LDC</code>/<code>NOT</code> с восстановлением.</p></div>
+            </details>
+            <details>
+              <summary>Зачем перед ADC ставить CLC? Разве сложение не само обнуляет перенос?</summary>
+              <div class="faq__body"><p>Нет: <code>ADC</code> — это сложение <b>с переносом</b>, оно использует текущее значение C как входной перенос. Если C остался от предыдущей операции, результат будет другим. Поэтому перед независимым сложением ставят <code>CLC</code>, а внутри многоразрядной цепочки C, наоборот, специально сохраняют между командами <code>ADC</code>.</p></div>
+            </details>
+            <details>
+              <summary>Почему RST не сбрасывает ОЗУ?</summary>
+              <div class="faq__body"><p>Так задумано: защёлки ОЗУ сделаны без сброса, как у статической памяти. Это позволяет сохранять данные при сбросе процессора и используется для загрузки X и Y в 4-битный сумматор. В симуляторе кнопка «Сброс» восстанавливает ОЗУ сценария для удобства, в железе этого не происходит.</p></div>
+            </details>
+            <details>
+              <summary>Можно ли увеличить ОЗУ или ПЗУ?</summary>
+              <div class="faq__body"><p>Да, но это уже новая конфигурация: для 16 байт ОЗУ понадобится 4-битный адрес данных и 16 защёлок с дешифратором 4→16; для 32 слов ПЗУ — 5-битный PC, 5-входовый инкрементор, диодная матрица 32×8 и новая программа. Логика АЛУ и УУ при этом почти не меняется. На текущей схеме 16 слов ПЗУ и 8 бит ОЗУ — жёсткий предел, из-за которого 4-битный сумматор занимает все 16 слов.</p></div>
+            </details>
+            <details>
+              <summary>Почему нельзя подключить светодиод прямо к выходу DFFR?</summary>
+              <div class="faq__body"><p>RTL-выход — это резистор 4,7 кОм к +5 В и транзистор на землю. Он уверенно работает только с затворами следующих транзисторов (у них почти нет входного тока). Светодиоду нужен ток около 9 мА; через 4,7 кОм такой ток создать невозможно — напряжение просядет. Поэтому ставят драйвер на 2N7000 с резистором 330 Ом, который забирает ток от +5 В через светодиод.</p></div>
+            </details>
+            <details>
+              <summary>Это реально собрать руками? Сколько это займёт времени?</summary>
+              <div class="faq__body"><p>Реально, но это большой проект: около тысячи транзисторов и свыше пяти тысяч паек или вставок в макетку. Разумно собирать по модулям на перфоплатах, проверяя каждый шаг. Опытный монтажник потратит на сборку и отладку десятки часов; новичку стоит начать с одного вентиля и DFFR, а остальное докупать по мере продвижения. Полный список покупок и чек-лист помогут не растеряться.</p></div>
+            </details>
+          </div>
+
+          <h3>Глоссарий</h3>
+          <dl class="glossary">
+            <div><dt>Бит</dt><dd>Один двоичный разряд: 0 или 1. В КУБ-1 — один провод с уровнями 0 В / +5 В.</dd></div>
+            <div><dt>Такт</dt><dd>Один импульс генератора; изменения запоминаются по фронту (перепаду 0 → 1).</dd></div>
+            <div><dt>Фаза T</dt><dd>Бит, разделяющий цикл команды: T = 0 выборка, T = 1 исполнение.</dd></div>
+            <div><dt>Регистр</dt><dd>Набор триггеров, хранящий значение между тактами: PC, IR, A, C, OUT, T.</dd></div>
+            <div><dt>DFFR</dt><dd>D-триггер с асинхронным сбросом: запоминает D по фронту CLK, сбрасывается в 0 сигналом R.</dd></div>
+            <div><dt>Защёлка</dt><dd>Прозрачный при EN = 1 элемент памяти; в ОЗУ используется DLATCHR из 4 × NAND2.</dd></div>
+            <div><dt>Мультиплексор (MUX2)</dt><dd>Переключатель одного бита: SEL = 0 выбирает вход 0, SEL = 1 — вход 1.</dd></div>
+            <div><dt>АЛУ</dt><dd>Арифметико-логическое устройство: считает AND, OR, XOR, NOT и полный сумматор ADC.</dd></div>
+            <div><dt>УУ</dt><dd>Устройство управления: дешифрует код операции и выдаёт стробы S_* в фазе T = 1.</dd></div>
+            <div><dt>ПЗУ</dt><dd>Постоянное запоминающее устройство: 16 слов × 8 бит на диодах 1N4148.</dd></div>
+            <div><dt>ОЗУ</dt><dd>Оперативное запоминающее устройство: 8 одноразрядных ячеек, адреса 0…7.</dd></div>
+            <div><dt>PC</dt><dd>Program Counter, счётчик команд: 4-битный адрес следующей команды в ПЗУ.</dd></div>
+            <div><dt>IR</dt><dd>Instruction Register, регистр команд: хранит текущий байт OP[3:0] + OPR[3:0].</dd></div>
+            <div><dt>Аккумулятор A</dt><dd>Главный 1-битный рабочий регистр; с ним работает большинство команд.</dd></div>
+            <div><dt>Флаг переноса C</dt><dd>Одноразрядный флаг переноса полного сумматора; меняют CLC и ADC.</dd></div>
+            <div><dt>Полусумматор</dt><dd>Сумматор двух битов без входного переноса: S = A⊕B, C = A·B.</dd></div>
+            <div><dt>Полный сумматор</dt><dd>Сумматор трёх битов A, B, Cin: SUM = A⊕B⊕Cin, Cout = A·B + (A⊕B)·Cin.</dd></div>
+            <div><dt>Последовательный перенос</dt><dd>Ripple-carry: выход переноса одного разряда идёт на вход следующего.</dd></div>
+            <div><dt>RTL</dt><dd>Резисторно-транзисторная логика: резистор подтягивает выход к +5 В, транзисторы прижимают его к земле.</dd></div>
+            <div><dt>Подтяжка (pull-up)</dt><dd>Резистор 4,7 кОм от выхода каскада к +5 В, задающий уровень «1».</dd></div>
+            <div><dt>Fanout / нагрузка</dt><dd>Число входов, подключённых к одному выходу. В RTL ограничено ёмкостью затворов, а не током.</dd></div>
+            <div><dt>NAND-эквивалент</dt><dd>Способ оценки сложности: каждый каскад NAND/NOR/NOT считается за один вентиль; всего в КУБ-1 511.</dd></div>
+            <div><dt>Гарвардская архитектура</dt><dd>Память команд и память данных разделены (ПЗУ 16×8 и ОЗУ 8×1).</dd></div>
+            <div><dt>Микросхема vs транзистор</dt><dd>В КУБ-1 логика собрана на дискретных 2N7000; микросхемы в логике не используются.</dd></div>
+          </dl>
+        </section>
+
+        <!-- ======================== 11 ШПАРГАЛКА ======================== -->
+        <section class="g-chapter" id="cheatsheet">
+          <div class="g-chapter__head">
+            <div class="g-chapter__label">11 · Шпаргалка <span>всё главное на одном экране</span></div>
+            <h2>Шпаргалка</h2>
+            <p class="g-chapter__lead">Если нужно быстро вспомнить код команды, формулу или последовательность загрузки сумматора — начните отсюда.</p>
+          </div>
+
+          <div class="cheat-grid">
+            <div class="cheat-card">
+              <h3>16 команд · коды и действие</h3>
+              <div class="g-table-wrap">
+                <table class="g-table">
+                  <tbody>
+                    <tr><td class="num">00</td><td><code>CLC</code></td><td>C ← 0</td></tr>
+                    <tr><td class="num">10 / 11</td><td><code>LDA #0 / #1</code></td><td>A ← 0 / 1</td></tr>
+                    <tr><td class="num">20+a</td><td><code>LDA [a]</code></td><td>A ← RAM[a]</td></tr>
+                    <tr><td class="num">30+a</td><td><code>STA [a]</code></td><td>RAM[a] ← A</td></tr>
+                    <tr><td class="num">40+a</td><td><code>AND [a]</code></td><td>A ← A·M; C не меняется</td></tr>
+                    <tr><td class="num">50+a</td><td><code>OR [a]</code></td><td>A ← A+M; C не меняется</td></tr>
+                    <tr><td class="num">60+a</td><td><code>XOR [a]</code></td><td>A ← A⊕M; C не меняется</td></tr>
+                    <tr><td class="num">70+a</td><td><code>ADC [a]</code></td><td>(C,A) ← A+M+C</td></tr>
+                    <tr><td class="num">80</td><td><code>NOT</code></td><td>A ← ~A</td></tr>
+                    <tr><td class="num">90</td><td><code>LDC</code></td><td>A ← C</td></tr>
+                    <tr><td class="num">A0</td><td><code>OUT</code></td><td>OUT ← A</td></tr>
+                    <tr><td class="num">B0</td><td><code>IN</code></td><td>A ← IN</td></tr>
+                    <tr><td class="num">C0+t</td><td><code>JMP t</code></td><td>PC ← t</td></tr>
+                    <tr><td class="num">D0+t</td><td><code>JZ t</code></td><td>если A = 0: PC ← t</td></tr>
+                    <tr><td class="num">E0+t</td><td><code>JC t</code></td><td>если C = 1: PC ← t</td></tr>
+                    <tr><td class="num">F0</td><td><code>HLT</code></td><td>останов до RST</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p style="margin-top:8px"><code>a</code> = 0…7 (младшие 3 бита операнда), <code>t</code> = 0…15 (все 4 бита). Для <code>LDA #b</code> важен только бит 0 операнда.</p>
+            </div>
+
+            <div class="cheat-card">
+              <h3>Формулы узлов</h3>
+              <pre><code><span class="c">; фазы и такт</span>
+T′ = Q̄                 <span class="c">; переключение каждый фронт</span>
+HLT = T · EF           <span class="c">; EF = (OP = 1111₂)</span>
+CLK_CPU = CLK · ~HLT
+
+<span class="c">; управление</span>
+E_k = (OP = k)         <span class="c">; дешифратор 4→16</span>
+S_ALU = T·(E4+E5+E6+E7+E8)
+S_IMM=T·E1  S_LDA=T·E2  RAM_WE=T·E3
+S_ADD=T·E7  S_CLC=T·E0  S_LDC=T·E9
+S_OUT=T·EA  S_IN=T·EB
+PC_LOAD = T·(EC + ED·~A + EE·C)
+IR_LOAD = PC_INC = T̄
+
+<span class="c">; АЛУ и перенос</span>
+P = A⊕M   SUM = P⊕C   CARRY = A·M + P·C
+D_C  = (S_ADD ? CARRY : C) · ~S_CLC
+
+<span class="c">; ОЗУ</span>
+WEi = RAM_WE · SELi
+RAM_Q = ORᵢ (RAM[i] · SELi)</code></pre>
+            </div>
+
+            <div class="cheat-card">
+              <h3>Сумматоры</h3>
+              <p><b>Полусумматор:</b> <code>S = A⊕B</code>, <code>C = A·B</code>.</p>
+              <p><b>Полный сумматор:</b> <code>SUM = A⊕B⊕Cin</code>, <code>Cout = A·B + (A⊕B)·Cin</code>.</p>
+              <p><b>Ripple-carry:</b> <code>C₀ = 0</code>; <code>(Cᵢ₊₁, sᵢ) = xᵢ + yᵢ + Cᵢ</code>.</p>
+              <p><b>На КУБ-1:</b> <code>CLC</code> → для i = 0…3: <code>LDA [i]</code>, <code>ADC [i+4]</code>, <code>STA [i]</code> → <code>LDC; OUT; HLT</code>. RAM[0..3] = X, RAM[4..7] = Y, LED = C₄.</p>
+              <p><b>Загрузка в железе:</b> <code>loaderX</code> → СБРОС → HLT; <code>loaderY</code> → СБРОС → HLT; <code>adder4</code> → СБРОС → Пуск.</p>
+            </div>
+
+            <div class="cheat-card">
+              <h3>Карта памяти и битов</h3>
+              <ul>
+                <li><b>ПЗУ:</b> адреса 0…15, слова по 8 бит: <code>OP[3:0] | OPR[3:0]</code>.</li>
+                <li><b>ОЗУ:</b> адреса 0…7, по 1 биту. Адрес — <code>OPR[2:0]</code>, бит <code>OPR[3]</code> игнорируется.</li>
+                <li><b>Переходы:</b> цель 0…15 (все 4 бита OPR).</li>
+                <li><b>LDA #:</b> константа в <code>OPR[0]</code>.</li>
+                <li><b>Флаг C:</b> меняют только <code>CLC</code> и <code>ADC</code>.</li>
+                <li><b>Сброс RST:</b> PC=0, IR=00, A=C=OUT=T=0; ОЗУ не трогает.</li>
+                <li><b>HLT:</b> T остаётся 1, PC уже указывает на следующую команду, выход только через RST.</li>
+              </ul>
+            </div>
+
+            <div class="cheat-card">
+              <h3>HEX-коды программ</h3>
+              <pre><code><span class="c">; Мигалка (9 диодов)</span>
+11 A0 10 A0 C0
+<span class="c">; Кнопка → LED (7 диодов)</span>
+B0 A0 C0
+<span class="c">; Перенос 1+1 (17 диодов)</span>
+00 11 30 70 A0 90 A0 F0
+<span class="c">; Сумматор 4 бит (48 диодов)</span>
+00 20 74 30 21 75 31 22 76 32 23 77 33 90 A0 F0
+<span class="c">; Загрузчики для железа</span>
+loaderX: 11 30 11 31 10 32 11 33 F0
+loaderY: 10 34 11 35 11 36 10 37 F0</code></pre>
+            </div>
+
+            <div class="cheat-card">
+              <h3>Цифры и ссылки</h3>
+              <ul>
+                <li><b>Логика:</b> 511 каскадов NAND-экв., 998 МОП 2N7000, 511 резисторов 4,7 кОм.</li>
+                <li><b>BOM:</b> 999 × 2N7000 (с драйвером LED), 105 × 100 нФ, 8 × 100 кОм, 2 × 2N3904, 2 × 10 мкФ.</li>
+                <li><b>Питание:</b> +5 В, ≥ 2 А; пиковый ток логики ≈ 0,55 А.</li>
+                <li><b>ПЗУ:</b> столбцы на GND через 100 кОм, высокий уровень ≈ 4,1 В.</li>
+                <li><b>Скорость:</b> 2 такта на команду; 4-битный сумматор — 31 фронт до HLT при 16 командах.</li>
+              </ul>
+              <p style="margin-top:10px"><a href="index.html#schematic">Схема</a> · <a href="index.html#simulator">Симулятор</a> · <a href="index.html#build">Сборка</a> · <a href="index.html#shopping">Закупка</a> · <a href="downloads/kub-1-schematic.pdf" download>PDF схемы</a></p>
+            </div>
+          </div>
+
+          <div class="guide-end">
+            <div><b>Теория разобрана — пора запускать.</b><span>Откройте симулятор, выберите «Сумматор 4 бит» и пройдите 31 такт по шагам. Или вернитесь к схеме и посмотрите, как живут провода.</span></div>
+            <div class="guide-end__links">
+              <a class="btn btn--primary btn--compact" href="index.html?program=adder4#simulator">Запустить сумматор <span class="btn__arrow">→</span></a>
+              <a class="btn btn--ghost btn--compact" href="index.html#schematic" style="--btn-fg:var(--paper);--btn-br:#547a92;--btn-shadow:rgba(0,0,0,.35)">К схеме <span class="btn__arrow">→</span></a>
+            </div>
+          </div>
+        </section>
+
+      </article>
+    </div>
+  </main>
+
+  <footer class="guide-footer">
+    <div class="wrap wrap--wide guide-footer__inner">
+      <span>КУБ-1 · полный гид · 11 глав · 2026 · обозначения ANSI/IEEE</span>
+      <div class="guide-footer__links">
+        <a href="index.html">Главная</a>
+        <a href="index.html#schematic">Схема</a>
+        <a href="index.html#simulator">Симулятор</a>
+        <a href="index.html#build">Сборка</a>
+        <a href="downloads/kub-1-schematic.pdf" download>PDF</a>
+        <a href="#top">Наверх ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+    // Прогресс чтения и активный пункт содержания
+    const links = Array.from(document.querySelectorAll('.guide-toc a[href^="#"]'));
+    const chapters = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    const bar = document.getElementById('guideProgress');
+    const pct = document.getElementById('tocPercent');
+    function onScroll() {
+      const y = window.scrollY + 130;
+      let idx = 0;
+      chapters.forEach((ch, i) => { if (ch.getBoundingClientRect().top + window.scrollY <= y) idx = i; });
+      links.forEach((a, i) => a.classList.toggle('is-active', i === idx));
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      const p = h > 0 ? Math.max(0, Math.min(100, window.scrollY / h * 100)) : 0;
+      if (bar) bar.style.width = p + '%';
+      if (pct) pct.textContent = Math.round(p) + '%';
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    onScroll();
+
+    // Песочница 4-битного сумматора с последовательным переносом
+    const labX = document.getElementById('labX'), labY = document.getElementById('labY');
+    const stepsHost = document.getElementById('labSteps');
+    function renderLab() {
+      if (!labX || !labY || !stepsHost) return;
+      const x = parseInt(labX.value, 10), y = parseInt(labY.value, 10);
+      let carry = 0, sumVal = 0, html = '';
+      for (let i = 0; i < 4; i++) {
+        const xi = (x >> i) & 1, yi = (y >> i) & 1, cin = carry;
+        const p = xi ^ yi;
+        const sum = p ^ cin;
+        const cout = (xi & yi) | (p & cin);
+        if (sum) sumVal |= (1 << i);
+        carry = cout;
+        html += '<div class="adder-step' + (cout ? ' is-carry' : '') + '">'
+          + '<div class="adder-step__title"><span>бит ' + i + '</span><b>вес ' + (1 << i) + '</b></div>'
+          + '<div class="adder-step__sum">' + xi + '<em>+</em>' + yi + '<em>+</em><i>' + cin + '</i><em>=</em><i>' + sum + '</i></div>'
+          + '<div class="adder-step__carry">C' + (i + 1) + ' ← <b>' + cout + '</b> · перенос</div>'
+          + '</div>';
+      }
+      const total = sumVal + 16 * carry;
+      document.getElementById('labXVal').textContent = x;
+      document.getElementById('labYVal').textContent = y;
+      document.getElementById('labXBin').textContent = x.toString(2).padStart(4, '0') + '₂';
+      document.getElementById('labYBin').textContent = y.toString(2).padStart(4, '0') + '₂';
+      document.getElementById('labResDec').textContent = total;
+      const bits = total.toString(2).padStart(5, '0');
+      document.getElementById('labResBin').textContent = carry + ' ' + sumVal.toString(2).padStart(4, '0') + '₂  (= ' + bits + '₂)';
+      stepsHost.innerHTML = html;
+    }
+    if (labX && labY) {
+      labX.addEventListener('input', renderLab);
+      labY.addEventListener('input', renderLab);
+      renderLab();
+    }
+  })();
+  </script>
+</body>
+</html>

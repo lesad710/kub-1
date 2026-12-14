@@ -881,7 +881,16 @@
     initNav();
     initKeyboard();
     $('#bomCsvBtn').addEventListener('click', downloadBomCsv);
-    renderBOM('blink');
+    // прямые ссылки из руководства: ?sheet=rom и ?program=adder4
+    const params = new URLSearchParams(window.location.search);
+    const qProgram = params.get('program');
+    const qSheet = params.get('sheet');
+    if (qProgram && K.PROGRAM_BY_ID[qProgram] && !K.PROGRAM_BY_ID[qProgram].hidden) {
+      K.loadProgram(st, qProgram);
+      romDirty = false;
+    }
+    if (qSheet && S.INFO[qSheet]) activeSheet = qSheet;
+    renderBOM(st.programId || 'blink');
     renderActiveSheet({ fit: true });
     updateAll();
     // если страница открыта с #simulator и т.п. — размеры уже доступны; пересчитаем fit после шрифтов
