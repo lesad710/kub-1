@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>КУБ-1 — 1-битный компьютер на логических вентилях и транзисторах 2N7000</title>
+  <meta name="description" content="КУБ-1: законченный 1-битный компьютер из 511 логических вентилей. 16 команд, 1-битное АЛУ с переносом, ПЗУ 16×8 на диодах, ОЗУ 8×1. Интерактивная схема, симулятор, руководство по сборке на транзисторах 2N7000.">
+  <meta name="theme-color" content="#0a1822">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230a1822'/%3E%3Crect x='6' y='6' width='52' height='52' fill='%23ffb000'/%3E%3Cpath d='M35 14h10v36H24V40h11z' fill='%230a1822'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body id="top">
+  <a class="skip-link" href="#schematic">Перейти к схеме</a>
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="#top" aria-label="КУБ-1 — наверх">
+        <span class="brand__mark">1</span>
+        <span class="brand__text">КУБ-1<small>1-битный компьютер</small></span>
+      </a>
+      <nav class="nav" aria-label="Разделы страницы">
+        <a href="#schematic" data-nav="schematic">Схема</a>
+        <a href="#simulator" data-nav="simulator">Пульт</a>
+        <a href="#isa" data-nav="isa">Команды</a>
+        <a href="#build" data-nav="build">Сборка</a>
+        <a href="#files" data-nav="files">Файлы</a>
+      </nav>
+      <a class="btn btn--small btn--ink topbar__cta" href="downloads/kub-1-schematic.pdf" download>Скачать PDF <span class="btn__arrow">↓</span></a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================== HERO ============================== -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero__inner">
+        <div class="hero__copy">
+          <div class="eyebrow">
+            <span class="eyebrow__mark"></span>
+            <span>Проект КУБ-1 · выпуск 1.0</span>
+            <span class="eyebrow__sep">/</span>
+            <span>5 В · только логические вентили</span>
+          </div>
+          <h1 id="hero-title" class="hero__title">
+            <span class="hero__line hero__line--outline">Один бит.</span>
+            <span class="hero__line">16 команд.</span>
+            <span class="hero__line hero__line--accent">0 микросхем.</span>
+          </h1>
+          <p class="hero__lead">
+            <strong>КУБ-1</strong> — законченный 1-битный компьютер: одноразрядное АЛУ с переносом, ПЗУ 16×8 на диодах, ОЗУ 8×1 и 16 команд.
+            Вся логика — <strong><span data-stat="gates">511</span> вентилей NAND-эквивалента</strong>, которые собираются на дискретных транзисторах 2N7000.
+            Смотрите живую схему, гоняйте такты в симуляторе и повторяйте по листам на макетке.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href="#schematic">Открыть схему <span class="btn__arrow">→</span></a>
+            <a class="btn btn--ghost" href="#simulator"><span class="btn__play">▶</span> Запустить симулятор</a>
+          </div>
+          <div class="hero__facts">
+            <span><b>10</b> листов А3</span>
+            <span><b>4</b> демо-программы</span>
+            <span><b>0</b> микросхем в логике</span>
+            <span>проверено симулятором</span>
+          </div>
+        </div>
+
+        <aside class="passport" aria-label="Паспорт изделия">
+          <div class="passport__top">
+            <span>Паспорт изделия</span>
+            <span>КУБ-1 · 5 В</span>
+          </div>
+          <div class="passport__bit">
+            <span class="passport__one">1</span>
+            <div class="passport__bit-copy">
+              <span class="passport__unit">бит</span>
+              <span class="passport__bit-note">данные · АЛУ · аккумулятор · шина</span>
+            </div>
+            <span class="stamp">проверено<br>симулятором</span>
+          </div>
+          <dl class="passport__specs">
+            <div><dt>Система команд</dt><dd>16 команд × 8 бит</dd></div>
+            <div><dt>ПЗУ команд</dt><dd>16 × 8 · диоды 1N4148</dd></div>
+            <div><dt>ОЗУ данных</dt><dd>8 × 1 · защёлки 4×NAND2</dd></div>
+            <div><dt>Регистры</dt><dd>PC 4 · IR 8 · A 1 · C 1 · OUT 1 · T 1</dd></div>
+            <div><dt>Логика</dt><dd><span data-stat="gates">511</span> каскадов · <span data-stat="fets">998</span> МОП</dd></div>
+            <div><dt>Питание</dt><dd>+5 В · пик ≈ <span data-stat="peak">0,55</span> А</dd></div>
+          </dl>
+          <div class="passport__live" aria-live="off">
+            <div class="passport__live-head"><span>Сейчас в машине</span><span class="pulse-dot"></span></div>
+            <div class="passport__live-grid">
+              <div><span>Фаза</span><b data-hero-live="phase">T=0 · выборка</b></div>
+              <div><span>PC</span><b data-hero-live="pc">0x0</b></div>
+              <div><span>IR</span><b data-hero-live="ir">00 · CLC</b></div>
+              <div><span>A / C</span><b data-hero-live="ac">0 / 0</b></div>
+            </div>
+            <div class="passport__ledline">
+              <span class="led-dot" data-led="hero"></span>
+              <span>OUT = <b data-hero-live="out">0</b></span>
+              <a href="#simulator" class="passport__link">управлять тактом →</a>
+            </div>
+          </div>
+          <div class="passport__foot">
+            <span>зав. № 0001</span>
+            <span class="barcode" aria-hidden="true"></span>
+            <span>А3 · 10 листов</span>
+          </div>
+        </aside>
+      </div>
+
+      <div class="spec-strip">
+        <div class="wrap spec-strip__grid">
+          <div class="spec"><span class="spec__k">Разрядность данных</span><span class="spec__v">1 <small>бит</small></span></div>
+          <div class="spec"><span class="spec__k">Команд</span><span class="spec__v">16 <small>× 8 бит</small></span></div>
+          <div class="spec"><span class="spec__k">Вентилей NAND-экв.</span><span class="spec__v" data-stat="gates">511</span></div>
+          <div class="spec"><span class="spec__k">МОП 2N7000 в логике</span><span class="spec__v" data-stat="fets">998</span></div>
+          <div class="spec"><span class="spec__k">Резисторов 4,7 кОм</span><span class="spec__v" data-stat="res">511</span></div>
+          <div class="spec"><span class="spec__k">Листов схемы</span><span class="spec__v">10 <small>А3</small></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== СХЕМА ============================== -->
+    <section class="section dark schematic-sec" id="schematic" aria-labelledby="sch-title">
+      <div class="wrap wrap--wide">
+        <div class="sec-head sec-head--dark">
+          <div class="sec-head__aside">
+            <span class="sec-label">01 / Схема</span>
+            <span class="sec-meta">10 листов · 1500 × 1060 · SVG / PDF</span>
+          </div>
+          <div class="sec-head__main">
+            <h2 id="sch-title">Принципиальная схема</h2>
+            <p class="sec-lead">От общей архитектуры до транзисторного уровня. Десять листов, на которых нет ни одной «чёрной коробки»: каждый узел разложен на логические вентили, а ячейки — на NAND и 2N7000. Провода на схеме живые: нажимайте «Такт» и смотрите, как бежит сигнал.</p>
+          </div>
+        </div>
+
+        <div class="sch-tabs-row">
+          <div class="sch-tabs" id="sheetTabs" role="tablist" aria-label="Листы схемы"></div>
+          <div class="sch-tools" aria-label="Быстрое управление тактом">
+            <button class="tool-btn tool-btn--accent" id="schStepBtn" type="button" title="Один такт (Пробел)">▶ Такт</button>
+            <button class="tool-btn" id="schAutoBtn" type="button" title="Автоматические такты">Пуск</button>
+            <button class="tool-btn" id="schResetBtn" type="button" title="Сброс (R)">Сброс</button>
+            <span class="tool-readout" data-hero-live="phaseShort">выборка</span>
+          </div>
+        </div>
+
+        <div class="sch-shell">
+          <div class="canvas-wrap" id="canvasWrap" tabindex="0" aria-label="Поле схемы. Перетаскивайте мышью, масштаб — Ctrl + колесо или кнопки.">
+            <div class="canvas-stage" id="canvasStage">
+              <div id="schematicHost"></div>
+            </div>
+            <div class="canvas-hud">
+              <span class="hud-chip hud-chip--hi"><i></i>1 — высокий</span>
+              <span class="hud-chip hud-chip--lo"><i></i>0 — низкий</span>
+              <span class="hud-chip hud-chip--clk"><i></i>такт</span>
+              <span class="hud-hint">Перетаскивайте поле · <kbd>Ctrl</kbd> + колесо — масштаб</span>
+            </div>
+            <div class="canvas-zoom">
+              <button class="zoom-btn" id="zoomOut" type="button" aria-label="Уменьшить">−</button>
+              <button class="zoom-btn" id="zoomFit" type="button" aria-label="Вписать лист">⤢</button>
+              <button class="zoom-btn" id="zoomIn" type="button" aria-label="Увеличить">+</button>
+              <button class="zoom-btn" id="zoomFull" type="button" aria-label="Развернуть поле" title="Развернуть / Esc">⛶</button>
+            </div>
+            <div class="canvas-loading" id="canvasLoading">Лист загружается…</div>
+          </div>
+
+          <aside class="sheet-side" id="sheetSide" aria-live="polite"></aside>
+        </div>
+
+        <div class="modules" id="moduleCards" aria-label="Узлы схемы"></div>
+      </div>
+    </section>
+
+    <!-- ============================== ПУЛЬТ ============================== -->
+    <section class="section sim-sec" id="simulator" aria-labelledby="sim-title">
+      <div class="wrap wrap--wide">
+        <div class="sec-head">
+          <div class="sec-head__aside">
+            <span class="sec-label">02 / Пульт</span>
+            <span class="sec-meta">симулятор · 2 такта на команду</span>
+          </div>
+          <div class="sec-head__main">
+            <h2 id="sim-title">Пульт управления</h2>
+            <p class="sec-lead">Тот же процессор, что и на схеме: пошаговый такт, выбор программы, правка ПЗУ и ОЗУ, осциллограмма. Всё, что происходит здесь, сразу подсвечивается на проводах схемы выше.</p>
+          </div>
+        </div>
+
+        <div class="sim-grid">
+          <!-- Программа и управление -->
+          <div class="card console">
+            <div class="card__head"><span class="card__num">01</span><h3>Программа</h3></div>
+            <div class="prog-tabs" id="progTabs" role="tablist" aria-label="Демо-программы"></div>
+            <p class="prog-brief" id="progBrief"></p>
+            <div class="console-controls">
+              <button class="btn btn--primary btn--compact" id="simStepBtn" type="button">Такт <kbd>Пробел</kbd></button>
+              <button class="btn btn--ink btn--compact" id="simAutoBtn" type="button">Пуск</button>
+              <button class="btn btn--ghost btn--compact" id="simResetBtn" type="button">Сброс</button>
+            </div>
+            <div class="speed-row">
+              <label for="simSpeed">Частота автозапуска</label>
+              <div class="speed-row__ctrl">
+                <input id="simSpeed" type="range" min="0.5" max="20" step="0.5" value="4">
+                <output id="simSpeedOut" for="simSpeed">4,0 Гц</output>
+              </div>
+            </div>
+            <div class="io-row">
+              <button class="io-btn" id="inToggle" type="button" aria-pressed="false"><span class="io-btn__dot"></span>IN <b id="inValue">0</b></button>
+              <div class="led-big" id="ledBig" aria-label="Светодиод OUT"><span class="led-big__lamp"></span><span>OUT = <b id="outValue">0</b></span></div>
+            </div>
+            <p class="micro">Пробел — такт · Shift + Пробел — пуск/пауза · R — сброс. <br>Кнопка IN меняет уровень входа; команда IN прочитает его в аккумулятор.</p>
+          </div>
+
+          <!-- Состояние -->
+          <div class="card state-card">
+            <div class="card__head"><span class="card__num">02</span><h3>Состояние</h3></div>
+            <div class="phase-banner" id="phaseBanner">
+              <div><span class="phase-banner__label">Фаза</span><strong id="phaseTitle">ВЫБОРКА · T=0</strong></div>
+              <span class="phase-banner__cycle" id="cycleCount">циклов: 0</span>
+            </div>
+            <div class="reg-grid">
+              <div class="reg"><span class="reg__label">PC</span><b class="reg__value" id="regPc">0x0</b><span class="reg__sub" id="regPcBin">0000</span></div>
+              <div class="reg"><span class="reg__label">IR</span><b class="reg__value" id="regIr">0x00</b><span class="reg__sub" id="regIrBin">0000 0000</span></div>
+              <div class="reg"><span class="reg__label">A</span><b class="reg__value" id="regA">0</b><span class="reg__sub">аккумулятор</span></div>
+              <div class="reg"><span class="reg__label">C</span><b class="reg__value" id="regC">0</b><span class="reg__sub">перенос</span></div>
+            </div>
+            <div class="disasm-now">
+              <span class="disasm-now__label">Текущая команда</span>
+              <b id="curIns">CLC</b>
+              <span id="curAddr">адрес 0 · выборка</span>
+            </div>
+            <div class="event-line" id="eventLine">Сброс: PC = 0, T = 0. Нажмите «Такт» или «Пуск».</div>
+            <div class="ram-edit">
+              <div class="ram-edit__head"><span>ОЗУ · 8 × 1 бит</span><small>клик по биту — переключить</small></div>
+              <div class="ram-grid" id="ramGrid"></div>
+            </div>
+          </div>
+
+          <!-- Листинг -->
+          <div class="card listing-card">
+            <div class="card__head"><span class="card__num">03</span><h3>Листинг ПЗУ</h3><span class="card__badge" id="listingBadge">16 слов</span></div>
+            <div class="listing-wrap">
+              <table class="listing" aria-label="Дизассемблированная программа">
+                <thead><tr><th>Адр</th><th>Код</th><th>Команда</th><th>Биты</th></tr></thead>
+                <tbody id="listingBody"></tbody>
+              </table>
+            </div>
+            <p class="micro">Строка с текущей командой подсвечена. После HLT такты заблокированы до сброса.</p>
+          </div>
+        </div>
+
+        <div class="sim-row2">
+          <!-- Редактор ПЗУ -->
+          <div class="card rom-card">
+            <div class="card__head"><span class="card__num">04</span><h3>Редактор ПЗУ</h3><span class="card__badge" id="romBadge">программа «Мигалка»</span></div>
+            <p class="micro">Клик по биту меняет диод в матрице ПЗУ. Лист «ПЗУ» и листинг перерисуются сразу; логика процессора не меняется. Кнопка «Вернуть» восстанавливает программу.</p>
+            <div class="rom-editor" id="romEditor"></div>
+            <div class="rom-actions">
+              <button class="tool-btn tool-btn--paper" id="romReloadBtn" type="button">Вернуть программу</button>
+              <span class="micro" id="romDirtyNote">ПЗУ совпадает с программой</span>
+            </div>
+          </div>
+
+          <!-- Осциллограф -->
+          <div class="card card--dark scope-card">
+            <div class="card__head card__head--dark"><span class="card__num card__num--dark">05</span><h3>Осциллограф</h3><span class="card__badge card__badge--dark" id="scopeBadge">0 тактов</span></div>
+            <div class="scope-host" id="scopeHost"></div>
+            <div class="scope-legend">
+              <span><i style="--c:#ffb000"></i>T — фаза</span>
+              <span><i style="--c:#5ec8e5"></i>A</span>
+              <span><i style="--c:#ff7a45"></i>C</span>
+              <span><i style="--c:#38c793"></i>OUT</span>
+              <span><i style="--c:#ff6b5e"></i>HLT</span>
+            </div>
+            <p class="micro micro--dark">Каждая колонка — один фронт CLK_CPU. Сигналы меняются по фронту: T переключает фазу, A/C/OUT защёлкиваются в фазе исполнения.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== КОМАНДЫ ============================== -->
+    <section class="section isa-sec" id="isa" aria-labelledby="isa-title">
+      <div class="wrap">
+        <div class="sec-head">
+          <div class="sec-head__aside">
+            <span class="sec-label">03 / Команды</span>
+            <span class="sec-meta">16 команд · 8 бит · гарвардская архитектура</span>
+          </div>
+          <div class="sec-head__main">
+            <h2 id="isa-title">Система команд</h2>
+            <p class="sec-lead">Каждая команда — ровно байт: четыре бита кода операции и четыре бита операнда. Байт приходит из ПЗУ в регистр IR за один такт выборки, а исполняется за следующий такт. Никаких исключений и конвейеров — идеально для сборки руками.</p>
+          </div>
+        </div>
+
+        <div class="isa-top">
+          <div class="format-card">
+            <div class="format-card__head"><span>Формат команды</span><span>IR[7:0]</span></div>
+            <div class="bitfield" aria-label="Восемь битов команды: старшие четыре — код операции, младшие четыре — операнд">
+              <div class="bitfield__group bitfield__group--op"><span class="bitfield__label">OP[3:0] · код операции</span><div class="bitfield__bits"><b>7</b><b>6</b><b>5</b><b>4</b></div></div>
+              <div class="bitfield__group bitfield__group--arg"><span class="bitfield__label">OPR[3:0] · операнд</span><div class="bitfield__bits"><b>3</b><b>2</b><b>1</b><b>0</b></div></div>
+            </div>
+            <div class="format-card__example">
+              <code>0x74 = 0111 0100</code>
+              <span>OP = 0111₂ (ADC), OPR = 0100₂ (адрес 4)</span>
+              <strong>ADC [4]: A ← A + RAM[4] + C, C ← перенос</strong>
+            </div>
+            <ul class="format-card__list">
+              <li><b>OPR[3:0]</b> — адрес ОЗУ 0…7 (три бита), цель перехода 0…15 (четыре бита) или бит 0 для <code>LDA #b</code>.</li>
+              <li><b>OP[3:0]</b> идёт в дешифратор 4→16; <b>OPR[3:0]</b> — в PC (переходы) и ОЗУ (адрес).</li>
+              <li>Команда HLT останавливает тактирование сразу после выборки; выйти можно только сбросом RST.</li>
+            </ul>
+          </div>
+          <div class="isa-facts">
+            <div class="fact"><span class="fact__k">Такт</span><b>2 фазы на команду</b><p>T=0 — выборка: IR ← ПЗУ[PC], PC ← PC+1. T=1 — исполнение: стробы УУ, АЛУ, ОЗУ.</p></div>
+            <div class="fact"><span class="fact__k">Флаг C</span><b>Меняют только CLC и ADC</b><p>AND, OR, XOR, NOT, LDA, STA, IN, OUT и переходы перенос не трогают. LDC копирует C в A.</p></div>
+            <div class="fact"><span class="fact__k">АЛУ</span><b>5 функций + перенос</b><p>AND, OR, XOR, NOT и полный сумматор ADC: SUM = A⊕M⊕C, CARRY = A·M + (A⊕M)·C.</p></div>
+            <div class="fact"><span class="fact__k">Память</span><b>ПЗУ 16×8 · ОЗУ 8×1</b><p>Адреса команд 0…15, адреса данных 0…7. ОЗУ не очищается сигналом RST — как у настоящей статической памяти.</p></div>
+          </div>
+        </div>
+
+        <div class="table-card" id="isaTableWrap">
+          <div class="table-card__head"><h3>Таблица команд</h3><span>16 кодов · полный набор</span></div>
+          <div class="table-scroll">
+            <table class="isa-table">
+              <thead><tr><th>Код</th><th>Мнемоника</th><th>Операнд</th><th>Действие</th><th>Группа</th></tr></thead>
+              <tbody id="isaTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="prog-cards" id="progCards" aria-label="Примеры программ"></div>
+      </div>
+    </section>
+
+    <!-- ============================== СБОРКА ============================== -->
+    <section class="section build-sec" id="build" aria-labelledby="build-title">
+      <div class="wrap wrap--wide">
+        <div class="sec-head">
+          <div class="sec-head__aside">
+            <span class="sec-label">04 / Сборка</span>
+            <span class="sec-meta">RTL на 2N7000 · +5 В · 0 микросхем</span>
+          </div>
+          <div class="sec-head__main">
+            <h2 id="build-title">Сборка на транзисторах</h2>
+            <p class="sec-lead">Логика КУБ-1 собирается на N-канальных МОП-транзисторах 2N7000 с резисторной подтяжкой 4,7 кОм. Никаких «чёрных ящиков»: NAND — последовательно, NOR — параллельно, NOT — один транзистор. Это большой, но честный проект: <span data-stat="gates">511</span> каскадов и <span data-stat="fets">998</span> полевиков в логике.</p>
+          </div>
+        </div>
+
+        <div class="build-intro">
+          <div class="build-intro__copy">
+            <div class="build-note">
+              <span class="build-note__mark">!</span>
+              <p><b>Это не игрушечная схема на три транзистора.</b> В логике <span data-stat="gates">511</span> каскадов NAND/NOR, <span data-stat="fets">998</span> МОП-транзисторов 2N7000 и <span data-stat="res">511</span> подтягивающих резисторов 4,7 кОм. Плюс обвязка: 1 драйвер светодиода, диодное ПЗУ, кнопки, развязка и генератор такта. Реально — около тысячи 2N7000 и 550 резисторов. Поэтому собирайте и запускайте модулями, лист за листом.</p>
+            </div>
+            <div class="build-stats">
+              <div><b data-stat="gates">511</b><span>каскадов NAND/NOR</span></div>
+              <div><b>999</b><span>2N7000 в основном BOM</span></div>
+              <div><b><span data-stat="peak">0,55</span> А</b><span>пиковый ток при +5 В</span></div>
+              <div><b>0</b><span>микросхем в логике</span></div>
+            </div>
+            <ul class="build-rules">
+              <li><b>RTL-выход не отдаёт ток.</b> «1» — это +5 В через резистор 4,7 кОм, «0» — открытый транзистор на землю. Светодиод — только через драйвер 2N7000 и 330 Ом.</li>
+              <li><b>Высокий уровень ПЗУ — около 4,1 В.</b> Столбцы разряжаются резисторами 100 кОм, а не 10 кОм: с 10 кОм делитель с подтяжкой 4,7 кОм просадит «1» до ≈2,9 В.</li>
+              <li><b>Никаких висящих затворов.</b> Каждый вход подключён к выходу, к +5 В через резистор или к GND. Внешние кнопки — 10 кОм на GND и 100 нФ.</li>
+            </ul>
+          </div>
+          <figure class="figure-dark">
+            <img src="schematics/kub-1-rtl-nand2.svg" alt="Транзисторная схема NAND2 на двух МОП 2N7000 с резистором 4,7 кОм" loading="lazy">
+            <figcaption>Кирпич RTL: NAND2 на двух 2N7000. Все <span data-stat="gates">511</span> каскадов собираются из таких «кирпичей»: NANDn, NORn и NOT.</figcaption>
+          </figure>
+        </div>
+
+        <div class="dual-tables">
+          <div class="table-card">
+            <div class="table-card__head"><h3>Реализация элементов</h3><span>NAND/NOR + NOT</span></div>
+            <div class="table-scroll">
+              <table class="mini-table">
+                <thead><tr><th>Элемент</th><th>Как собрать</th><th>Каскадов</th><th>2N7000</th><th>R 4,7к</th></tr></thead>
+                <tbody id="gateTableBody"></tbody>
+              </table>
+            </div>
+            <p class="table-foot">Один каскад = один резистор 4,7 кОм на +5 В и n транзисторов для n входов. NOT — это NAND1: один транзистор и один резистор.</p>
+          </div>
+          <div class="table-card">
+            <div class="table-card__head"><h3>Состав по узлам</h3><span>лист → вентили → МОП</span></div>
+            <div class="table-scroll">
+              <table class="mini-table mini-table--modules">
+                <thead><tr><th>Узел</th><th>Лист</th><th>Каскадов</th><th>2N7000</th><th>R 4,7к</th></tr></thead>
+                <tbody id="moduleTableBody"></tbody>
+              </table>
+            </div>
+            <p class="table-foot">Итого по логике: <b><span data-stat="gates">511</span> каскадов</b>, <b><span data-stat="fets">998</span> МОП</b>, <b><span data-stat="res">511</span> резисторов</b> 4,7 кОм. Плюс 1 драйвер светодиода, диоды ПЗУ, обвязка и такт.</p>
+          </div>
+        </div>
+
+        <!-- BOM -->
+        <div class="bom-block" id="bom">
+          <div class="bom-head">
+            <div>
+              <span class="sec-label">Спецификация</span>
+              <h3>Что купить и сколько паять</h3>
+              <p class="bom-lead">Таблица ниже пересчитывается под выбранную прошивку ПЗУ: число диодов 1N4148 равно количеству единичных бит в коде программы. Остальные позиции фиксированы.</p>
+            </div>
+            <div class="bom-controls">
+              <label for="bomProgram">Прошивка ПЗУ</label>
+              <select id="bomProgram" class="select"></select>
+            </div>
+          </div>
+          <div class="bom-summary" id="bomSummary"></div>
+          <div class="table-card table-card--bom">
+            <div class="table-scroll">
+              <table class="bom-table">
+                <thead><tr><th>Группа</th><th>Позиция</th><th>Корпус</th><th>Кол-во</th><th>Примечание</th></tr></thead>
+                <tbody id="bomTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="bom-actions">
+            <button class="btn btn--ink btn--compact" id="bomCsvBtn" type="button">Скачать BOM CSV <span class="btn__arrow">↓</span></button>
+            <a class="btn btn--ghost btn--compact" href="downloads/kub-1-programs.txt" download>Прошивки ПЗУ (TXT) <span class="btn__arrow">↓</span></a>
+            <a class="btn btn--primary btn--compact" href="#shopping">Полный список покупок <span class="btn__arrow">→</span></a>
+            <span class="micro">BOM — точные позиции по схеме для выбранной прошивки. Полный список покупок ниже включает запас, инструменты, платы и расходники.</span>
+          </div>
+          <div class="preload-note">
+            <b>Как запустить 4-битный сумматор в железе.</b> В симуляторе ОЗУ для программы «Сумматор 4 бит» заполняется автоматически. В железе RST не очищает ОЗУ, поэтому порядок такой: прошейте ПЗУ программой <code>loaderX</code> → нажмите СБРОС и выполните до HLT (в RAM[0..3] запишется 1011₂); перепрошейте ПЗУ на <code>loaderY</code> → снова нажмите СБРОС (ОЗУ сохранится!) и выполните до HLT (в RAM[4..7] запишется 0110₂); прошейте <code>adder4</code> → СБРОС → Пуск. На LED загорится перенос, в RAM[0..3] будет 0001₂. Коды загрузчиков — в <a href="downloads/kub-1-programs.txt" download>файле прошивок</a>.
+          </div>
+        </div>
+
+        <!-- Тактирование -->
+        <div class="clock-block">
+          <div class="clock-block__text">
+            <span class="sec-label">Тактирование</span>
+            <h3>Откуда берётся такт</h3>
+            <p>Для первых шагов удобнее всего ручная кнопка <b>ТАКТ</b>: один чистый фронт — один шаг. Механическая кнопка дребезжит, поэтому в идеале поставьте после неё антидребезг — RS-триггер на двух NAND2 (2N7000 + 2 резистора 4,7 кОм) и тумблер SPDT, либо готовый формирователь.</p>
+            <p>Для автономной «Мигалки» и «Кнопки → LED» нужен генератор. На сайте в BOM включён классический мультивибратор на двух NPN-транзисторах <b>2N3904</b>: R<sub>b</sub> = 68 кОм, C = 10 мкФ дают частоту около <b>1 Гц</b>; выход снимается с коллектора Q2 и даёт уровни 0/5 В. Тумблер SPDT выбирает источник для входа CLK: генератор или кнопку.</p>
+            <ul class="clock-list">
+              <li><b>Частота:</b> 0,5…10 Гц более чем достаточно. Один такт — одна фаза, команда — два такта; «Мигалка» мигает с частотой тактов / 10.</li>
+              <li><b>Фронт:</b> запись идёт по положительному перепаду CLK_CPU; длительность импульса не важна.</li>
+              <li><b>Выше 1 кГц:</b> добавьте буфер такта из двух NOT и уменьшите подтяжки, иначе ёмкость затворов съест фронт.</li>
+            </ul>
+          </div>
+          <figure class="figure-dark">
+            <img src="schematics/kub-1-clock-oscillator.svg" alt="Автоколебательный мультивибратор на двух NPN-транзисторах 2N3904 для тактирования КУБ-1" loading="lazy">
+            <figcaption>Генератор ≈1 Гц на 2×2N3904: 1 кОм · 68 кОм · 10 мкФ. Выход Q2 — на CLK. Полярность электролитов: «+» к коллектору, «−» к базе.</figcaption>
+          </figure>
+        </div>
+
+        <!-- Порядок сборки -->
+        <div class="steps-block">
+          <div class="steps-head">
+            <span class="sec-label">Маршрут сборки</span>
+            <h3>Девять шагов — и компьютер работает</h3>
+            <p>Не собирайте всё сразу. Каждый шаг заканчивается проверкой, которую можно сделать светодиодом с драйвером или мультиметром. Если шаг не проходит — не идите дальше.</p>
+          </div>
+          <ol class="steps" id="buildSteps">
+            <li class="step"><span class="step__num">00</span><div><h4>Питание и один вентиль</h4><p>Соберите шину +5 В и GND, поставьте 470 мкФ и 100 нФ. Соберите один NAND2 на 2N7000 с подтяжкой 4,7 кОм. Проверьте: при A=B=1 выход 0 (ток ≈1 мА), в остальных случаях — +5 В.</p><span class="step__check">Проверка: таблица истинности NAND2 сходится, транзисторы не греются.</span></div></li>
+            <li class="step"><span class="step__num">01</span><div><h4>Ячейки: DFFR и DLATCHR</h4><p>Соберите одну защёлку DLATCHR (4×NAND2) и один DFFR по листу 09. Для DFFR понадобятся 2×NAND3 и 8×NAND2, не забудьте RST_N = ~RST.</p><span class="step__check">Проверка: DLATCHR прозрачна при EN=1; DFFR сбрасывается в 0 при RST=1 и ловит D по фронту CLK.</span></div></li>
+            <li class="step"><span class="step__num">02</span><div><h4>Такт, фаза T и HLT</h4><p>Соберите T-триггер (DFFR с D=Q̄), формирователь HLT = T·EF и строб CLK_CPU = CLK·~HLT, инверторы CLK_CPU_N и RST_N. Подключите кнопку ТАКТ или генератор.</p><span class="step__check">Проверка: T переключается каждым фронтом; при HLT=1 строб стоит; RST возвращает T=0.</span></div></li>
+            <li class="step"><span class="step__num">03</span><div><h4>Счётчик команд PC</h4><p>Четыре разряда DFFR, инкрементор (3×XOR2, 2×AND2, 1×NOT) и 8×MUX2. Входы PC_INC и PC_LOAD пока можно подавать вручную.</p><span class="step__check">Проверка: PC идёт 0→1→…→15→0; при PC_LOAD=1 загружает OPR[3:0] по фронту.</span></div></li>
+            <li class="step"><span class="step__num">04</span><div><h4>ПЗУ 16×8 на диодах</h4><p>Соберите дешифратор 4→16 (4×NOT + 16×AND4) и диодную матрицу для «Мигалки» (9 диодов). Столбцы — на GND через 100 кОм.</p><span class="step__check">Проверка: перебирая PC, на D[7:0] получаете 11, A0, 10, A0, C0, далее 00; высокий уровень ≥4 В.</span></div></li>
+            <li class="step"><span class="step__num">05</span><div><h4>IR и устройство управления</h4><p>IR — 8×MUX2 + 8×DFFR с загрузкой по IR_LOAD = T̄. УУ — дешифратор 4→16 и стробы по листу 06. Соедините PC → ПЗУ → IR → УУ.</p><span class="step__check">Проверка: на каждом такте IR получает команду из ПЗУ[PC]; в фазе T=1 загорается ровно один S_* по таблице команд.</span></div></li>
+            <li class="step"><span class="step__num">06</span><div><h4>АЛУ, A, C и OUT</h4><p>Соберите АЛУ (2×XOR2, 4×MUX2, AND/OR/NOT), цепочку из 5×MUX2 аккумулятора и DFFR A, флаг C и защёлку OUT. Для проверки удобно временно подавать стробы кнопками.</p><span class="step__check">Проверка: 1+1 через ADC даёт A=0, C=1; LDC переводит C в A; CLC обнуляет C; NOT, AND, OR, XOR работают.</span></div></li>
+            <li class="step"><span class="step__num">07</span><div><h4>ОЗУ, IN и светодиод</h4><p>Соберите дешифратор 3→8, 8 защёлок DLATCHR, дерево чтения 8→1 на OR2, кнопку IN с RC и драйвер светодиода на 2N7000 с резистором 330 Ом.</p><span class="step__check">Проверка: STA [a] пишет бит, LDA [a] читает его; RST не меняет ОЗУ; IN читается в A; OUT зажигает HL1.</span></div></li>
+            <li class="step"><span class="step__num">08</span><div><h4>Интеграция и первые программы</h4><p>Соедините все узлы по общей схеме. Прошейте «Мигалку» (9 диодов), нажмите СБРОС и запустите такт. Затем «Кнопка → LED» и «Перенос 1+1». Для «Сумматора 4 бит» предварительно загрузите X и Y загрузчиками.</p><span class="step__check">Проверка: LED мигает; кнопка IN управляет LED; 1+1 даёт перенос на LED; 1011₂ + 0110₂ = 10001₂ в ОЗУ и на LED.</span></div></li>
+          </ol>
+        </div>
+
+        <div class="pitfalls">
+          <div class="pitfalls__head"><span class="sec-label">Грабли</span><h3>Семь ошибок, которые съедают вечер</h3></div>
+          <div class="pitfalls__grid">
+            <div><b>01</b><p>Перепутаны сток и исток 2N7000 или куплен BS170 с другим порядком выводов. Прозвоните цоколёвку по даташиту до пайки.</p></div>
+            <div><b>02</b><p>В столбцах ПЗУ стоят 10 кОм вместо 100 кОм. Высокий уровень просаживается, и ПЗУ читается случайно.</p></div>
+            <div><b>03</b><p>Забыт RST_N = ~RST на NAND3-входах DFFR или перепутана полярность сброса. При RST=1 все Q обязаны стать 0.</p></div>
+            <div><b>04</b><p>Светодиод подключён напрямую к DFFR. Выход с подтяжкой 4,7 кОм не даёт 9 мА — нужен драйвер 2N7000.</p></div>
+            <div><b>05</b><p>Нет общего GND между блоками или питание разведено тонкими длинными проводами. Каждый модуль должен иметь короткий путь к +5 В и GND.</p></div>
+            <div><b>06</b><p>Кнопка ТАКТ без антидребезга. Одно нажатие даёт пачку фронтов — счётчик PC и T-триггер улетают в случайное состояние.</p></div>
+            <div><b>07</b><p>Перепутаны фазы: выборка — это T=0, исполнение — T=1. Если IR грузится не в той фазе, команды «съезжают».</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== ЗАКУПКА ============================== -->
+    <section class="section shop-sec" id="shopping" aria-labelledby="shop-title">
+      <div class="wrap wrap--wide">
+        <div class="sec-head">
+          <div class="sec-head__aside">
+            <span class="sec-label">05 / Закупка</span>
+            <span class="sec-meta">43 позиции · 29 обязательных · запас 10–20 %</span>
+          </div>
+          <div class="sec-head__main">
+            <h2 id="shop-title">Что купить: полный список</h2>
+            <p class="sec-lead">Всё, что нужно для сборки одного КУБ-1 на 2N7000 — от тысячи транзисторов и 600 резисторов до перфоплат, паяльника и припоя. В столбце «Нужно» — точное количество по схеме, в «Купить» — рекомендуемое с запасом на потери, отладку и запасные детали. Отмечайте купленное галочками: список сохраняется в браузере.</p>
+          </div>
+        </div>
+
+        <div class="shop-summary" id="shopSummary"></div>
+
+        <div class="shop-bar">
+          <div class="shop-bar__progress"><b id="shopBoughtCount">0</b> из <span id="shopTotalCount">43</span> куплено <span class="shop-bar__meter"><i id="shopMeter"></i></span></div>
+          <div class="shop-bar__actions">
+            <a class="btn btn--ink btn--compact" href="downloads/kub-1-shopping-list.csv" download>Список покупок CSV <span class="btn__arrow">↓</span></a>
+            <a class="btn btn--ghost btn--compact" href="downloads/kub-1-shopping-list.md" download>Список покупок MD <span class="btn__arrow">↓</span></a>
+            <button class="tool-btn tool-btn--paper" id="shopResetBtn" type="button">Сбросить галочки</button>
+          </div>
+        </div>
+
+        <div class="table-card table-card--shop">
+          <div class="table-scroll">
+            <table class="shop-table">
+              <thead>
+                <tr>
+                  <th class="shop-table__check" aria-label="Куплено"></th>
+                  <th>Что купить</th>
+                  <th>Нужно</th>
+                  <th>Купить</th>
+                  <th>Зачем и где используется</th>
+                </tr>
+              </thead>
+              <tbody id="shopTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="shop-notes">
+          <p><b>Про запас и цены.</b> Количество «Купить» уже включает запас: 2N7000 — 1100 вместо 999, резисторы 4,7 кОм — 600 вместо 511, диоды — 100 вместо 9…48. Цены сильно зависят от магазина и страны; ориентир по компонентам — порядка 30–60 $ без учёта инструментов и плат, итог с инструментами и доставкой удобнее считать по местным магазинам. Дешевле всего брать 2N7000, 1N4148 и резисторы «россыпью» по 100–1000 шт.</p>
+          <p><b>Если хочется сэкономить время.</b> Вместо 999 отдельных 2N7000 логику можно собрать на микросхемах 74HC-серии (например, 74HC00, 74HC02, 74HC74) — но это уже будет не «на транзисторах». Наш список — именно для дискретной сборки по схемам сайта. Также можно начать с одного модуля: 10–20 транзисторов, макетка и мультиметр, а остальное докупать по мере сборки.</p>
+          <p><b>Совет по 4-битному сумматору.</b> Если хотите часто менять прошивку ПЗУ, вместо перепайки диодов поставьте колодку/гнёзда под 16 выводов или DIP-переключатели: диодов всё равно понадобится до 48 шт. на одну программу.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== ФАЙЛЫ ============================== -->
+    <section class="section dark files-sec" id="files" aria-labelledby="files-title">
+      <div class="wrap">
+        <div class="sec-head sec-head--dark">
+          <div class="sec-head__aside">
+            <span class="sec-label">06 / Файлы</span>
+            <span class="sec-meta">PDF · SVG · CSV · MD · TXT</span>
+          </div>
+          <div class="sec-head__main">
+            <h2 id="files-title">Забрать с собой</h2>
+            <p class="sec-lead">Схема целиком в PDF для печати на А3, отдельные листы в SVG для правки и приближения, спецификация для закупки и коды прошивок ПЗУ — включая загрузчики для 4-битного сумматора.</p>
+          </div>
+        </div>
+        <div class="files-grid">
+          <a class="file-card file-card--main" href="downloads/kub-1-schematic.pdf" download>
+            <div class="file-card__top"><span class="file-card__type">PDF · 10 листов · А3</span><span class="file-card__arrow">↓</span></div>
+            <div class="file-card__sheets" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <h3>Принципиальная схема КУБ-1</h3>
+            <p>Все десять листов в одном PDF: общая схема, такт, PC, ПЗУ, IR, УУ, тракт данных, ОЗУ и порты, ячейки, транзисторный уровень. Векторный PDF, готов к печати.</p>
+            <span class="file-card__link">Скачать PDF</span>
+          </a>
+          <div class="file-col">
+            <div class="file-group">
+              <div class="file-group__head"><h3>Листы по отдельности · SVG</h3><span>вектор · 1500 × 1060</span></div>
+              <ul class="file-list" id="svgFileList"></ul>
+            </div>
+            <div class="file-group">
+              <div class="file-group__head"><h3>Данные для сборки</h3><span>CSV · TXT</span></div>
+              <ul class="file-list">
+                <li><a href="downloads/kub-1-shopping-list.csv" download><span>Полный список покупок · CSV</span><b>↓</b></a></li>
+                <li><a href="downloads/kub-1-shopping-list.md" download><span>Полный список покупок · Markdown</span><b>↓</b></a></li>
+                <li><a href="downloads/kub-1-bom.csv" download><span>BOM для «Мигалки» · CSV</span><b>↓</b></a></li>
+                <li><a href="downloads/kub-1-bom-adder4.csv" download><span>BOM для «Сумматора 4 бит» · CSV</span><b>↓</b></a></li>
+                <li><a href="downloads/kub-1-programs.txt" download><span>Коды ПЗУ всех программ и загрузчиков · TXT</span><b>↓</b></a></li>
+                <li><a href="downloads/kub-1-checklist.txt" download><span>Чек-лист сборки и проверки · TXT</span><b>↓</b></a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="files-note">
+          <span>Листы SVG и PDF сгенерированы из тех же функций, что рисуют интерактивную схему: расхождений между сайтом и файлами нет.</span>
+          <span>Проверено логической симуляцией: 12 тестов, включая вентильные модели DFFR/DLATCHR.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <div class="footer__brand">
+        <span class="brand__mark brand__mark--small">1</span>
+        <div><b>КУБ-1</b><span>учебный 1-битный компьютер · 5 В · 0 микросхем в логике</span></div>
+      </div>
+      <p class="footer__note">Схема, симулятор и руководство по сборке на дискретных транзисторах 2N7000. Обозначения вентилей — ANSI / IEEE. Если что-то не запустилось с первого раза — проверьте питание, GND и RST_N.</p>
+      <div class="footer__links">
+        <a href="#schematic">Схема</a><a href="#simulator">Пульт</a><a href="#build">Сборка</a><a href="#shopping">Закупка</a><a href="#files">Файлы</a><a href="#top">Наверх ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/core.js"></script>
+  <script src="assets/js/kit.js"></script>
+  <script src="assets/js/sheets.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

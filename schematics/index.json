@@ -1,0 +1,78 @@
+{
+  "sheets": [
+    {
+      "id": "overview",
+      "num": 1,
+      "title": "Общая схема",
+      "file": "kub-1-sheet-01-overview.svg",
+      "bytes": 40003
+    },
+    {
+      "id": "clock",
+      "num": 2,
+      "title": "Синхронизация",
+      "file": "kub-1-sheet-02-clock.svg",
+      "bytes": 30424
+    },
+    {
+      "id": "pc",
+      "num": 3,
+      "title": "Счётчик команд",
+      "file": "kub-1-sheet-03-pc.svg",
+      "bytes": 39238
+    },
+    {
+      "id": "rom",
+      "num": 4,
+      "title": "ПЗУ 16×8",
+      "file": "kub-1-sheet-04-rom.svg",
+      "bytes": 45968
+    },
+    {
+      "id": "ir",
+      "num": 5,
+      "title": "Регистр команд",
+      "file": "kub-1-sheet-05-ir.svg",
+      "bytes": 43443
+    },
+    {
+      "id": "control",
+      "num": 6,
+      "title": "Устройство управления",
+      "file": "kub-1-sheet-06-control.svg",
+      "bytes": 46004
+    },
+    {
+      "id": "datapath",
+      "num": 7,
+      "title": "АЛУ, аккумулятор и флаги",
+      "file": "kub-1-sheet-07-datapath.svg",
+      "bytes": 40870
+    },
+    {
+      "id": "ram",
+      "num": 8,
+      "title": "ОЗУ и порты ввода-вывода",
+      "file": "kub-1-sheet-08-ram.svg",
+      "bytes": 48902
+    },
+    {
+      "id": "cells",
+      "num": 9,
+      "title": "Ячейки и базовые элементы",
+      "file": "kub-1-sheet-09-cells.svg",
+      "bytes": 39458
+    },
+    {
+      "id": "transistors",
+      "num": 10,
+      "title": "Транзисторный уровень",
+      "file": "kub-1-sheet-10-transistors.svg",
+      "bytes": 37310
+    }
+  ],
+  "extras": [
+    "kub-1-rtl-nand2.svg",
+    "kub-1-clock-oscillator.svg"
+  ]
+}
