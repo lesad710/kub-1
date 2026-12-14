@@ -42,7 +42,7 @@ kub-1/
 │   ├── kub-1-shopping-list.csv — полный список покупок (43 позиции, таблица)
 │   ├── kub-1-shopping-list.md  — полный список покупок (Markdown с чекбоксами)
 │   └── kub-1-checklist.txt     — чек-лист сборки и проверки
-├── .github/workflows/pages.yml — деплой на GitHub Pages (Actions → Pages)
+├── .nojekyll                   — сайт публикуется как есть, без Jekyll
 ├── tests/core.test.js          — 12 тестов (Node)
 └── tools/
     ├── build-static.cjs        — генерация SVG, CSV, MD, TXT, print.html и PDF
@@ -76,6 +76,8 @@ cd kub-1
 python3 -m http.server 8000
 # http://127.0.0.1:8000/
 ```
+
+**Публикация на GitHub Pages:** сайт лежит в корне ветки `main`; в настройках репозитория выбрано Settings → Pages → Deploy from a branch → `main` / `/ (root)`. Файл `.nojekyll` отключает сборку Jekyll. После пуша в `main` сайт обновляется автоматически за 1–2 минуты.
 
 ## Проверка и пересборка
 
